@@ -1,0 +1,18 @@
+# Typed-in hot spots for the Gazebo demo. SIMULATED HEAT.
+# x, y in metres in sources_frame (map). Edit to suit the world.
+# Nav2 TB3 demo: the robot starts at map (-2.0, -0.5); with AMCL set '2D Pose Estimate' in RViz first.
+/**:
+  ros__parameters:
+    lens: "BAA"              # BAA wide 110 x 75 deg, BAB narrow 55 x 35 deg
+    rate_hz: 2.0
+    frames: 5                # odd number
+    camera_yaw: 0.0          # camera points forward
+    laser_yaw: 0.0
+    base_frame: "base_link"
+    sources_frame: "map"     # or "odom" for a sim with no localisation
+    use_scan: true           # walls in /scan hide a hot spot behind them
+    source_names: ["hot_socket", "warm_radiator", "small_fire"]
+    source_x: [-0.5, -1.0, 0.5]
+    source_y: [-0.5, 1.5, -1.8]
+    source_temp_c: [150.0, 45.0, 600.0]
+    source_size_cm: [10.0, 40.0, 20.0]

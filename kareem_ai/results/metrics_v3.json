@@ -1,0 +1,141 @@
+{
+  "warning": "SIMULATED frames only",
+  "seeds": {
+    "train": [
+      16000,
+      1601
+    ],
+    "val": [
+      20000,
+      1702
+    ],
+    "test": [
+      10000,
+      1703
+    ]
+  },
+  "test_frames": 19897,
+  "cutoff": 0.233610904061471,
+  "export_max_abs_diff": 3.3306690738754696e-16,
+  "detectors": {
+    "rules": {
+      "precision": 0.7,
+      "recall": 0.765,
+      "f1": 0.731,
+      "false_alarm_rate": 0.183,
+      "tp": 5452,
+      "fp": 2335,
+      "fn": 1677,
+      "tn": 10433,
+      "flagged_by_class": {
+        "normal": 0.0,
+        "person": 0.1239,
+        "warm_object": 0.4703,
+        "overheat": 0.5852,
+        "fire": 0.9994
+      }
+    },
+    "model_A_v1": {
+      "precision": 0.589,
+      "recall": 0.964,
+      "f1": 0.731,
+      "false_alarm_rate": 0.375,
+      "tp": 6873,
+      "fp": 4794,
+      "fn": 256,
+      "tn": 7974,
+      "flagged_by_class": {
+        "normal": 0.0,
+        "person": 0.4318,
+        "warm_object": 0.7882,
+        "overheat": 0.9368,
+        "fire": 0.9997
+      }
+    },
+    "model_B_v1": {
+      "precision": 0.595,
+      "recall": 0.972,
+      "f1": 0.738,
+      "false_alarm_rate": 0.369,
+      "tp": 6928,
+      "fp": 4717,
+      "fn": 201,
+      "tn": 8051,
+      "flagged_by_class": {
+        "normal": 0.0191,
+        "person": 0.5137,
+        "warm_object": 0.6628,
+        "overheat": 0.9502,
+        "fire": 1.0
+      }
+    },
+    "model_B_v2": {
+      "precision": 0.772,
+      "recall": 0.95,
+      "f1": 0.852,
+      "false_alarm_rate": 0.157,
+      "tp": 6775,
+      "fp": 2003,
+      "fn": 354,
+      "tn": 10765,
+      "flagged_by_class": {
+        "normal": 0.0037,
+        "person": 0.1613,
+        "warm_object": 0.3439,
+        "overheat": 0.9123,
+        "fire": 1.0
+      }
+    },
+    "model_B_v3": {
+      "precision": 0.775,
+      "recall": 0.95,
+      "f1": 0.854,
+      "false_alarm_rate": 0.154,
+      "tp": 6771,
+      "fp": 1966,
+      "fn": 358,
+      "tn": 10802,
+      "flagged_by_class": {
+        "normal": 0.0037,
+        "person": 0.1611,
+        "warm_object": 0.3347,
+        "overheat": 0.9113,
+        "fire": 1.0
+      }
+    }
+  },
+  "false_alarms_at_equal_test_miss": {
+    "0.05": {
+      "v1_B": 0.218,
+      "v3_B": 0.157
+    },
+    "0.03": {
+      "v1_B": 0.355,
+      "v3_B": 0.283
+    },
+    "0.01": {
+      "v1_B": 0.586,
+      "v3_B": 0.525
+    }
+  },
+  "interval95_with_cutoff_choice": {
+    "missed": [
+      0.0409,
+      0.0589
+    ],
+    "false_alarm": [
+      0.1293,
+      0.1791
+    ]
+  },
+  "safe_hot_objects_flagged": {
+    "just-boiled kettle, 85-100C, 15-25cm": {
+      "v3": 1.0,
+      "rules": 0.8106666666666666
+    },
+    "lamp or tool, 80-220C, 2-12cm": {
+      "v3": 0.968,
+      "rules": 0.504
+    }
+  }
+}

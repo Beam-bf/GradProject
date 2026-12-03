@@ -1,0 +1,66 @@
+{
+  "data": "TA dataset shrunk to 32x24 (brightness only, real camera images)",
+  "n_train": 2875,
+  "n_test": 1250,
+  "test_hazard_share": 0.706,
+  "features": [
+    "z_max",
+    "z_top5",
+    "z_p99",
+    "frac_over_2sd",
+    "frac_over_3sd",
+    "z_max_grad",
+    "peak_sharpness",
+    "skew",
+    "hot_spread",
+    "z_min"
+  ],
+  "detectors": {
+    "logistic_regression": {
+      "roc_auc": 0.622,
+      "recall": 0.319,
+      "false_alarm_rate": 0.128,
+      "balanced_accuracy": 0.595,
+      "tp": 281,
+      "fp": 47,
+      "fn": 601,
+      "tn": 321
+    },
+    "random_forest": {
+      "roc_auc": 0.532,
+      "recall": 0.166,
+      "false_alarm_rate": 0.011,
+      "balanced_accuracy": 0.577,
+      "tp": 146,
+      "fp": 4,
+      "fn": 736,
+      "tn": 364
+    }
+  },
+  "rf_recall_by_anomaly_size_px": {
+    "under_1": {
+      "n": 640,
+      "recall": 0.053
+    },
+    "1_to_4": {
+      "n": 211,
+      "recall": 0.493
+    },
+    "over_4": {
+      "n": 31,
+      "recall": 0.258
+    }
+  },
+  "rf_feature_importance": {
+    "peak_sharpness": 0.208,
+    "z_max_grad": 0.14,
+    "z_p99": 0.115,
+    "z_max": 0.114,
+    "skew": 0.1,
+    "z_top5": 0.096,
+    "z_min": 0.096,
+    "hot_spread": 0.064,
+    "frac_over_2sd": 0.053,
+    "frac_over_3sd": 0.015
+  }
+}

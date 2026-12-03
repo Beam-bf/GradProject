@@ -1,0 +1,7 @@
+环境初始化中...                                                                          LIDAR TYPE: [32mYDLIDAR_G4[0m
+CAMERA TYPE: [32mDABAI[0m
+ROS_HOSTNAME: [32mlocalhost[0m
+ROS_MASTER_URI: [32mhttp://localhost:11311[0m
+ROBOT_MIRROR_VERSION: [32mJetHexa20250226[0m
+computer: aarch64 python 3.6.9 numpy 1.19.4
+REAL TIMING: 300 frames, clean + decide: median 4.1 ms, 95% under 4.4 ms, worst 5.4 ms

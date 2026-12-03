@@ -1,0 +1,17 @@
+{
+  "decision": "HAZARD",
+  "distance_m": 0.8,
+  "event_id": "fbd23b53-c904-412f-824a-db5a796eab54",
+  "frame_id": "map",
+  "kind": "thermal",
+  "max_temp_c": 149.7,
+  "model": "forest_v3",
+  "note": "SIMULATED heat; sample frame from sample/make_sample.py",
+  "probability": 1.0,
+  "robot_pose": null,
+  "schema_version": "0.1",
+  "severity": "standard",
+  "simulated": true,
+  "source": "thermal_ai",
+  "timestamp": "2026-12-02T18:53:53.555+00:00"
+}
