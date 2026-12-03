@@ -1,0 +1,18 @@
+{
+  "source": "TA dataset, Mendeley Data, doi 10.17632/pjh49p8c3r, CC BY-NC 4.0",
+  "values": "brightness 0-255, NOT temperature",
+  "kept": 4125,
+  "skipped": 0,
+  "per_split": {
+    "train": {
+      "hazard": 2038,
+      "no_hazard": 837
+    },
+    "valid": {
+      "hazard": 882,
+      "no_hazard": 368
+    }
+  },
+  "biggest_anomaly_in_mlx_pixels_median": 0.36,
+  "share_of_anomalies_smaller_than_1_pixel": 0.73
+}

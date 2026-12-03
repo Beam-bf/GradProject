@@ -53,6 +53,8 @@ ros2 topic echo /hazard_event                    # in a second terminal
 
 Review pack for the team: `DELIVERABLES.md`.
 
+Other files: `capture_mlx90640.py` is the lab capture tool for when the sensor arrives (`--source sim` runs without a sensor). It is NOT yet tested on the real sensor, and the i2c mode may need a newer Python than the robot's 3.6.9. One-page summary: `results/summary_v2.png` (and `.pdf`); pipeline slide: `results/pipeline_v1.png`. Both say SIMULATED heat data.
+
 Tests without ROS or pytest, from this folder: `python3 test/test_view.py` and `python3 test/test_detector.py`
 (needs numpy). With pytest installed, `python3 -m pytest test` also works.
 Status: logic tested without ROS; not yet run inside ROS 2.

@@ -45,3 +45,14 @@ Sample: `sample/output_event.json`.
   arrival time (at most 0.2 s old, used once), which is safe at the 2 Hz demo rate. A stamped
   `sensor_msgs/Range` is the full fix and needs a team decision.
 - `package.xml` and `setup.py` still hold a placeholder maintainer email and license TODO, for Kareem to choose.
+
+## Added in branch `kareem-ai-v2` (3 Dec)
+
+- Fix: `model/tiny_model.json` (Model A v1) and `model/forest_v2.json` (Model B v2). `training/train_v3.py` loads both;
+  without them the documented training run stopped at `train_v3.py`. Checked: the four training scripts now run in order
+  in a clean copy, and v3 gives the same test result (5.0% missed, 15.4% false alarms). The 28 no-ROS tests still pass.
+- `training/prepare_ta.py`, `training/train_ta.py`: the scripts behind the real-image check in `results/RESULTS.md`.
+  The dataset itself is not in the repo (download steps in `training/README.md`).
+- `results/ta_32x24_summary.json`: our counts on the shrunk TA images, with the dataset source and licence.
+- `results/summary_v2.png` / `.pdf` (one-page summary) and `results/pipeline_v1.png` (one-slide pipeline diagram). Both say SIMULATED.
+- `capture_mlx90640.py`: lab capture tool for when the sensor arrives. Not yet tested on the real sensor.

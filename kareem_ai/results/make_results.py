@@ -60,7 +60,10 @@ lr, rf = ta["detectors"]["logistic_regression"], ta["detectors"]["random_forest"
 lines += ["", "## Real-image check (separate model)", "",
           "On the public TA dataset of real thermal camera images (brightness, not temperature), a separate small model "
           "reached ROC-AUC {:.2f} (random forest) and {:.2f} (logistic regression) on {:,} test images. "
-          "0.5 is guessing, so this is close to guessing.".format(rf["roc_auc"], lr["roc_auc"], ta["n_test"]), ""]
+          "0.5 is guessing, so this is close to guessing.".format(rf["roc_auc"], lr["roc_auc"], ta["n_test"]), "",
+          "Dataset: Thermal Anomalies (TA) dataset, Mendeley Data, https://doi.org/10.17632/pjh49p8c3r, licence CC BY-NC 4.0. "
+          "The images are not in this repo. Our counts on the shrunk 32 x 24 set: `ta_32x24_summary.json`. "
+          "Scripts: `training/prepare_ta.py` and `training/train_ta.py`.", ""]
 
 open(os.path.join(HERE, "RESULTS.md"), "w").write("\n".join(lines))
 print("wrote RESULTS.md")

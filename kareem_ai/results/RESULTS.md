@@ -46,3 +46,5 @@ Model B v3 flags almost all of these safe hot objects as hazards. Real lab data 
 ## Real-image check (separate model)
 
 On the public TA dataset of real thermal camera images (brightness, not temperature), a separate small model reached ROC-AUC 0.53 (random forest) and 0.62 (logistic regression) on 1,250 test images. 0.5 is guessing, so this is close to guessing.
+
+Dataset: Thermal Anomalies (TA) dataset, Mendeley Data, https://doi.org/10.17632/pjh49p8c3r, licence CC BY-NC 4.0. The images are not in this repo. Our counts on the shrunk 32 x 24 set: `ta_32x24_summary.json`. Scripts: `training/prepare_ta.py` and `training/train_ta.py`.

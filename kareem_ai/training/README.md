@@ -1,7 +1,8 @@
 # Training scripts (all data SIMULATED)
 
-These four files are exact copies of the scripts in Kareem's working folder.
-All training and test data comes from the simulator `mlx_sim.py`. No real MLX90640 data is used.
+The four `make_dataset` / `train_*` scripts are exact copies of the scripts in Kareem's working folder.
+All training and test data for them comes from the simulator `mlx_sim.py`. No real MLX90640 data is used.
+`prepare_ta.py` and `train_ta.py` are the separate real-image check (see the end of this page).
 
 | Script | What it does | Writes |
 |---|---|---|
@@ -26,6 +27,7 @@ PYTHONPATH=.. python3 train_v3.py
 ```
 
 This writes a new `training/model/forest_v3.json`. It does not touch `../model/forest_v3.json`, which the nodes use.
+`train_v3.py` also scores Model A v1 and Model B v2. It loads them from `../model/` (`tiny_model.json`, `forest_v2.json`), not from `training/model/`.
 The slide image `results/confusion_v3.png` is drawn by a separate slide script from the saved numbers, not by these scripts.
 
 ## Reproducibility test (2 December 2026)
@@ -51,3 +53,17 @@ Result:
 - Most likely reason: the forest adds up its 60 tree votes on several processor threads (`n_jobs=-1`),
   so the order of the additions can change from run to run, which changes the last digit.
   All test counts (TP, FP, FN, TN) for every detector came out the same on the 19,897 test frames.
+
+## Real-image check (TA dataset, separate model)
+
+| Script | What it does | Writes |
+|---|---|---|
+| `prepare_ta.py` | Shrinks the public TA thermal images to 32 x 24 brightness frames and labels them from their YOLO boxes. | `data/ta_32x24.npz`, `data/ta_32x24_summary.json` |
+| `train_ta.py` | Trains and tests a small brightness-only model on those frames. | `results/ta_metrics.json`, `results/ta_examples.png` |
+
+- The dataset is NOT in this repo. Download "TA dataset" from Mendeley Data (https://doi.org/10.17632/pjh49p8c3r,
+  licence CC BY-NC 4.0) and unzip it so this folder exists: `training/data/ta_raw/unzipped/TA dataset/Thermal images (ours)/`.
+- Pixel values are brightness (0 to 255), not temperature.
+- Run from `training/`: `python3 prepare_ta.py`, then `python3 train_ta.py` (needs numpy, pillow, scikit-learn, matplotlib).
+  They write `training/data/` and `training/results/` (both git-ignored) and do not overwrite `../results/ta_metrics.json`.
+- Saved results: `../results/ta_metrics.json` and `../results/ta_32x24_summary.json`.
