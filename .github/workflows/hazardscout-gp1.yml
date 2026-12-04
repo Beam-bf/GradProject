@@ -3,7 +3,11 @@ name: HazardScout GP1 live ROS validation
 on:
   push:
     branches: [kidus-hazardscout-simulation]
-    paths: [robot_simulation/**, .github/workflows/hazardscout-gp1.yml]
+    paths:
+      - .github/workflows/hazardscout-gp1.yml
+      - robot_simulation/**
+      - '!robot_simulation/evidence/**'
+      - '!robot_simulation/README.md'
   workflow_dispatch:
 
 permissions:
