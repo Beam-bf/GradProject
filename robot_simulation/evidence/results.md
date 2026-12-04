@@ -12,7 +12,14 @@
 
 [Passing fallback job, including map PGM/YAML, CSVs and logs](https://github.com/KidusEyob20/GradProject/actions/runs/47354744940/artifacts/15851826699)
 
-The first Gazebo Harmonic run passed the live scan, odometry, TF, driving and stopping checks but timed out on waypoint 1 while SLAM logged simulation-clock jumps. The launch runner now isolates each phase’s ROS domain, Gazebo transport partition and process group. Check the latest Actions run for the rerun status.
+## Gazebo Harmonic
+
+- Reliable scan, odometry and TF, forward motion, explicit stop, turning, command watchdog and the reverse wall-stop test all passed.
+- The clear mission reached 4/4 waypoints in 34.3 s. Mean reported final waypoint error was 0.07575 m.
+- SLAM Toolbox exported a 115 × 163 occupancy grid at 0.05 m per cell.
+- The first run timed out on waypoint 1 while SLAM logged clock jumps. Separate ROS domains, Gazebo transport partitions and process groups resolved that interference. The intentionally blocked-course mission is exercised on the lightweight backend.
+
+[Passing Gazebo job, including map PGM/YAML, waypoint CSV and logs](https://github.com/KidusEyob20/GradProject/actions/runs/47354744940/artifacts/15851791895)
 
 ## Offline regression replay
 
