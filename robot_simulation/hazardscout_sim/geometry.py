@@ -15,7 +15,7 @@ RAY_COUNT = 360
 ANGLE_STEP = math.tau / RAY_COUNT
 RANGE_MIN = 0.05
 RANGE_MAX = 6.0
-BLOCKER = (0.74, 1.30, 1.26, 1.46)
+BLOCKER = (0.74, 1.25, 1.26, 1.46)
 
 
 @dataclass(frozen=True)
