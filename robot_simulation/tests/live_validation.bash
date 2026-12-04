@@ -39,8 +39,20 @@ run_controller() {
     --ros-args -p use_sim_time:="$sim_time" >"$output/$name.log" 2>&1 &
   local controller_pid=$!
   pids+=("$controller_pid")
-  wait_log "$output/$name.log" "$expected" 105
-  cp "$run_home/HazardScout/evidence/dec03/mission_results.csv" "$output/$name.csv"
+  local result="$run_home/HazardScout/evidence/dec03/mission_results.csv"
+  if ! wait_log "$output/$name.log" "$expected" 105; then
+    if [[ -f "$result" ]]; then
+      cp "$result" "$output/$name.csv"
+      cat "$output/$name.csv"
+    fi
+    timeout 5 ros2 topic echo /odom nav_msgs/msg/Odometry --once --field pose.pose || true
+    for log in "$output/$name"_simulator.log "$output/slam.log"; do
+      if [[ -f "$log" ]]; then tail -n 45 "$log"; fi
+    done
+    return 1
+  fi
+  cp "$result" "$output/$name.csv"
+  cat "$output/$name.log" "$output/$name.csv"
 }
 start_sim normal smoke_simulator
 timeout 65 python3 robot_simulation/tests/ros_smoke.py | tee "$output/ros_smoke.log"
