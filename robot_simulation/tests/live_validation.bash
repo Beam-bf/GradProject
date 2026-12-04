@@ -5,21 +5,26 @@ backend=${1:-fallback}
 output=${2:-evidence/gp1-validation}
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
-export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-61}
+first_domain=${ROS_DOMAIN_ID:-61}
+phase=0
 export PYTHONUNBUFFERED=1
 sim_time=false
 if [[ "$backend" == gazebo ]]; then sim_time=true; fi
 pids=()
 cleanup() {
   local pid
-  for pid in "${pids[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
+  for pid in "${pids[@]}"; do kill -INT -- "-$pid" 2>/dev/null || true; done
+  if (( ${#pids[@]} )); then sleep 1; fi
+  for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
   for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
   pids=()
 }
 trap cleanup EXIT
 start_sim() {
   local scenario=$1 name=$2
-  ros2 launch hazardscout_sim simulation.launch.py backend:="$backend" \
+  export ROS_DOMAIN_ID=$((first_domain + phase))
+  phase=$((phase + 1))
+  GZ_PARTITION="hazardscout_${BASHPID}_${name}" setsid ros2 launch hazardscout_sim simulation.launch.py backend:="$backend" \
     render:=headless scenario:="$scenario" >"$output/$name.log" 2>&1 &
   pids+=("$!")
 }
@@ -35,7 +40,7 @@ wait_log() {
 run_controller() {
   local name=$1 expected=$2 run_home
   run_home="$(mktemp -d "$output/home.XXXXXX")"
-  HOME="$run_home" python3 navigation/ros2_simulation/waypoint_navigation.py \
+  HOME="$run_home" setsid python3 navigation/ros2_simulation/waypoint_navigation.py \
     --ros-args -p use_sim_time:="$sim_time" >"$output/$name.log" 2>&1 &
   local controller_pid=$!
   pids+=("$controller_pid")
@@ -46,7 +51,7 @@ run_controller() {
       cat "$output/$name.csv"
     fi
     timeout 5 ros2 topic echo /odom nav_msgs/msg/Odometry --once --field pose.pose || true
-    for log in "$output/$name"_simulator.log "$output/slam.log"; do
+    for log in "$output/${name}_simulator.log" "$output/slam.log"; do
       if [[ -f "$log" ]]; then tail -n 45 "$log"; fi
     done
     return 1
@@ -59,7 +64,7 @@ timeout 65 python3 robot_simulation/tests/ros_smoke.py | tee "$output/ros_smoke.
 cleanup
 
 start_sim normal mission_simulator
-ros2 launch slam_toolbox online_async_launch.py \
+setsid ros2 launch slam_toolbox online_async_launch.py \
   slam_params_file:="$(pwd)/navigation/ros2_simulation/slam_params.yaml" \
   use_sim_time:="$sim_time" >"$output/slam.log" 2>&1 &
 pids+=("$!")
