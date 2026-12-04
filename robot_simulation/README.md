@@ -58,6 +58,18 @@ ros2 launch hazardscout_sim simulation.launch.py backend:=gazebo render:=headles
 
 The fallback needs no Gazebo, graphics stack or extra Python libraries. Use RViz for its live map and scan. The Gazebo backend requires a working GPU LiDAR rendering path in either GUI or headless mode. Use an isolated ROS domain if more than one group is testing. Export the same `ROS_DOMAIN_ID` in every terminal.
 
+## Run the end-to-end check
+
+From the repository root with Jazzy and the built overlay sourced, run one backend at a time:
+
+```bash
+ROS_DOMAIN_ID=77 bash robot_simulation/tests/live_validation.bash fallback evidence/laptop-fallback
+# With Gazebo Harmonic and headless GPU LiDAR support:
+ROS_DOMAIN_ID=81 bash robot_simulation/tests/live_validation.bash gazebo evidence/laptop-gazebo
+```
+
+The runner uses consecutive ROS domains beginning at the supplied ID, captures the mission CSV and exports the SLAM map. It also runs the blocked-course check for the fallback. Stop any interactive simulator before running the script.
+
 ## Integrate Beamlak's navigation
 
 Use the repository root as the working directory for every command. Source the same ROS underlay and overlay in each terminal. Stop Beamlak's `moving_robot.py` and `simulated_lidar.py` before starting this launch. Keep one command publisher active at a time.
@@ -120,4 +132,4 @@ PYTHONPATH=robot_simulation python3 robot_simulation/tests/offline_replay.py \
   --output evidence/offline_replay
 ```
 
-See [evidence/results.md](evidence/results.md) and the top-down replay render in that folder. The offline harness exercises the original waypoint controller with scripted message delivery and a deterministic clock, so it can check geometry, stopping and mission logic without ROS or Gazebo. A full GP1 integration pass still requires live ROS topic and TF output, a fresh SLAM map, and a live mission recording from one of the two backends.
+See [evidence/results.md](evidence/results.md) for the live hosted run and baseline offline results. The offline harness exercises the original waypoint controller with scripted message delivery and a deterministic clock. The hosted fallback run also verified live ROS topics, TF, motion and watchdog stops, the blocked mission, and a fresh SLAM occupancy map. For the presentation, record the live RViz map and mission on the target laptop.
