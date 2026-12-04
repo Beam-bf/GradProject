@@ -1,0 +1,2 @@
+waypoint,goal_x,goal_y,actual_x,actual_y,position_error_m,time_s,status
+1,1.0,1.6,1.0,1.0,0.6,4.9,FAILED
