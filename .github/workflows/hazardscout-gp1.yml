@@ -1,0 +1,52 @@
+name: HazardScout GP1 live ROS validation
+
+on:
+  push:
+    branches: [kidus-hazardscout-simulation]
+    paths:
+      - .github/workflows/hazardscout-gp1.yml
+      - robot_simulation/**
+      - '!robot_simulation/evidence/**'
+      - '!robot_simulation/README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [fallback, gazebo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install simulation and mapping dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server
+          if [[ "${{ matrix.backend }}" == gazebo ]]; then
+            apt-get install -y ros-jazzy-ros-gz libegl-mesa0 libgl1-mesa-dri
+          fi
+      - name: Build, replay, and run the live mission
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          EGL_PLATFORM: surfaceless
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths robot_simulation --packages-select hazardscout_sim
+          source install/setup.bash
+          PYTHONPATH=robot_simulation python3 robot_simulation/tests/offline_replay.py --output evidence/offline
+          bash robot_simulation/tests/live_validation.bash "${{ matrix.backend }}" evidence/live
+      - name: Upload timing, SLAM map and stop evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hazardscout-gp1-${{ matrix.backend }}
+          path: evidence/
