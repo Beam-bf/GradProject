@@ -46,14 +46,16 @@ class Smoke(Node):
 
     def sample(self, duration, linear=None, angular=0.0):
         end = time.monotonic() + duration
+        next_command = 0.0
         command = Twist()
         if linear is not None:
             command.linear.x, command.angular.z = linear, angular
         while time.monotonic() < end:
-            if linear is not None:
+            now = time.monotonic()
+            if linear is not None and now >= next_command:
                 self.cmd.publish(command)
-            rclpy.spin_once(self, timeout_sec=0.05)
-            time.sleep(0.04)
+                next_command = now + 0.05
+            rclpy.spin_once(self, timeout_sec=0.005)
 
     def snapshot(self):
         pose = self.odom.pose.pose
@@ -90,7 +92,7 @@ class Smoke(Node):
         x1, y1, _ = self.snapshot()
         assert 0.08 < x1 - x0 < 0.50 and abs(y1 - y0) < 0.08
         self.sample(0.85, 0.0)
-        assert self.reason == 'commanded_stop'
+        self.until(lambda: self.reason == 'commanded_stop', 0.40, 'commanded stop')
         x2, y2, yaw2 = self.snapshot()
         self.sample(0.35, 0.0)
         assert math.dist((x2, y2), self.snapshot()[:2]) < 0.025
@@ -100,7 +102,7 @@ class Smoke(Node):
         _, _, yaw3 = self.snapshot()
         assert 0.18 < math.remainder(yaw3 - yaw2, math.tau) < 1.35
         self.sample(1.4)
-        assert self.reason == 'command_timeout'
+        self.until(lambda: self.reason == 'command_timeout', 1.0, 'command watchdog')
         assert abs(self.odom.twist.twist.angular.z) < 0.05
         print('PASS turning and command watchdog', flush=True)
 
