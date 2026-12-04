@@ -62,6 +62,16 @@ class Smoke(Node):
                          1 - 2 * (q.y * q.y + q.z * q.z))
         return pose.position.x, pose.position.y, yaw
 
+    def face(self, heading):
+        end = time.monotonic() + 8.0
+        while time.monotonic() < end:
+            error = math.remainder(heading - self.snapshot()[2], math.tau)
+            if abs(error) < 0.04:
+                self.sample(0.15, 0.0)
+                return
+            self.sample(0.12, 0.0, max(-0.45, min(0.45, 2.5 * error)))
+        raise RuntimeError('Could not align with the west wall')
+
     def validate(self):
         self.until(lambda: all((self.scan, self.odom, self.cmd.get_subscription_count())),
                    25, '/scan, /odom and /cmd_vel subscriber')
@@ -94,8 +104,11 @@ class Smoke(Node):
         assert abs(self.odom.twist.twist.angular.z) < 0.05
         print('PASS turning and command watchdog', flush=True)
 
-        self.sample(1.6, 0.0, -0.55)
-        self.sample(8.0, -0.20)
+        self.face(0.0)
+        for _ in range(40):
+            self.sample(0.3, -0.20)
+            if self.reason == 'obstacle':
+                break
         assert self.reason == 'obstacle', self.reason
         x4, y4, _ = self.snapshot()
         assert 0.21 < x4 < 0.60, (x4, y4)
