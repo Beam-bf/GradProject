@@ -83,7 +83,7 @@ Use the repository root as the working directory for every command. Source the s
 | `/clock` | Gazebo backend only. Its sensor stamps, odometry and TF share the Gazebo clock. The fallback uses the ROS system clock. |
 | `/hazardscout/stop_reason` | Reports the current drive state, including command timeout, scan loss and obstacle stops. |
 
-The ROS bridge keeps Gazebo transport on private topic names and exposes no competing TF. The drive guard stops on stale commands (0.5 s), missing or stale sensor data, or obstacles in the projected travel path. The fallback also checks its swept footprint against room geometry. Gazebo has physics collision bodies and uses the scan to stop before contact. Its odometry comes from wheel motion, so wheel slip can affect waypoint error.
+The ROS bridge keeps Gazebo transport on private topic names and exposes no competing TF. The drive guard stops on stale commands (0.5 s), missing or stale sensor data, or obstacles in the projected travel path. The fallback also checks its swept footprint against room geometry. Gazebo has physics collision bodies and uses the scan to stop before contact. Its ROS odometry uses Gazebo’s simulated planar pose. Wheel-derived odometry remains available on Gazebo transport for comparison. The hosted Gazebo run saved an occupancy grid with visible distortion, so use the fallback map for the presentation when map clarity matters.
 
 Run the ROS motion and interface checks in a second terminal while the simulator is up. Use a fresh launch for this test before starting any mission:
 
