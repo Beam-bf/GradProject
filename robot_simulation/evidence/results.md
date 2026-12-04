@@ -15,11 +15,11 @@
 ## Gazebo Harmonic
 
 - Reliable scan, odometry and TF, forward motion, explicit stop, turning, command watchdog and the reverse wall-stop test all passed.
-- The clear mission reached 4/4 waypoints in 34.3 s. Mean reported final waypoint error was 0.07575 m.
-- SLAM Toolbox exported a 115 × 163 occupancy grid at 0.05 m per cell.
+- The clear mission reached 4/4 waypoints in 35.2 s with pose-derived odometry. Mean reported final waypoint error was 0.0765 m.
+- SLAM Toolbox exported a 115 × 163 occupancy grid at 0.05 m per cell. Its visible distortion makes the fallback map the clearer GP1 presentation sample.
 - The first run timed out on waypoint 1 while SLAM logged clock jumps. Separate ROS domains, Gazebo transport partitions and process groups resolved that interference. The intentionally blocked-course mission is exercised on the lightweight backend.
 
-[Passing Gazebo job, including map PGM/YAML, waypoint CSV and logs](https://github.com/KidusEyob20/GradProject/actions/runs/47354744940/artifacts/15851791895)
+[Passing Gazebo job, including map PGM/YAML, waypoint CSV and logs](https://github.com/KidusEyob20/GradProject/actions/runs/47356645259/artifacts/15852268111)
 
 ## Offline regression replay
 
