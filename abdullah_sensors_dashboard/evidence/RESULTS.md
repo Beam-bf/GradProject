@@ -5,3 +5,9 @@
 - Unit/integration tests: 3 passed, covering synthetic thermal frame shape, gas persistence and missing readings, replay, valid event handling, duplicate rejection, HTTP retrieval, and log persistence after reopening.
 - Live ROS smoke run: existing thermal detector and the new bridge published and received real ROS 2 messages using **simulated sensor values**. The dashboard API returned 16 events, including all four gas states and thermal SAFE and HAZARD. The largest observed event-to-database interval in that one run was 0.003 s, not a browser or hardware latency measurement. See [raw summary](ros2-smoke.json).
 - Physical thermal/gas sensors and physical robot behavior were not tested. No real temperature, gas concentration, hazard position, or safety performance is inferred.
+
+## Shared simulation environment preflight (December 7, 2026)
+
+The team setup check recognized Ubuntu 24.04, ROS 2 Jazzy, Python/NumPy, Gazebo Harmonic 8.15.0, Nav2 bringup and its TB3 simulator package, and SLAM Toolbox. This was a package and executable check, not proof of a complete native install: the rootless cloud runtime rejected some OS-level package setup steps.
+
+The headless Gazebo run was blocked in this cloud environment. Gazebo and its bridge exited before the scan/odometry checks could run; a separate launch confirmed an `Operation not permitted` failure during Gazebo's network transport initialization. No full Gazebo or Nav2 mission pass is claimed. The unchanged GP1 ROS fallback built and published `/scan` (`laser_frame`) and `/odom` (`odom`) in the cloud. That is a topic smoke check, not a navigation validation. The results for Abdullah's dashboard above are unchanged.
