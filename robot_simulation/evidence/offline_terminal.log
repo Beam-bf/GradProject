@@ -1,0 +1,17 @@
+PASS geometry, cardinal lidar ranges, command limits, turn, zero, forward/reverse clearance, and swept wall/obstacle collision
+PASS independent LiDAR guard: wall clearance 0.372 m (0.162 m beyond footprint)
+Controller SHA-256: b4f711af419cb88adc85d98d41f66779696728f29a49b97ef8a05135ea0f8113
+HazardScout waypoint controller ready
+Starting HazardScout inspection mission
+Waypoint 1 reached (error=0.075 m)
+Waypoint 2 reached (error=0.075 m)
+Waypoint 3 reached (error=0.079 m)
+Waypoint 4 reached (error=0.078 m)
+MISSION COMPLETE in 34.2 seconds
+Results saved: isolated temporary mission CSV
+PASS normal route: 4/4, 34.2 s virtual time, mean error 0.0767 m
+HazardScout waypoint controller ready
+Starting HazardScout inspection mission
+Obstacle ahead - robot stopped
+Mission stopped: route blocked
+PASS blocked route: controller stopped at 0.309 m LiDAR clearance (0.099 m beyond footprint)
