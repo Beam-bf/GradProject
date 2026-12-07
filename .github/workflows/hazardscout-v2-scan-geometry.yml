@@ -1,0 +1,137 @@
+name: HazardScout stationary scan geometry
+on:
+  push:
+    branches: [kidus-hazardscout-v2-validation]
+    paths:
+      - .github/workflows/hazardscout-v2-scan-geometry.yml
+permissions:
+  contents: read
+jobs:
+  scan:
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [fallback, gazebo]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the same pinned simulator
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 https://github.com/KidusEyob20/GradProject.git 30651ef7ca394ed55207578984df47618bb79539
+          git checkout FETCH_HEAD -- robot_simulation
+          git apply --exclude='.github/*' hazardscout-v2-source.patch
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions
+          if [[ "${{ matrix.backend }}" == gazebo ]]; then
+            apt-get install -y ros-jazzy-ros-gz libegl-mesa0 libgl1-mesa-dri
+          fi
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths robot_simulation --packages-select hazardscout_sim
+      - name: Compare stationary ranges at spawn and after a turn
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          EGL_PLATFORM: surfaceless
+          ROS_DOMAIN_ID: '99'
+          GZ_PARTITION: hazardscout_stationary_scan_v2
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          mkdir -p evidence
+          git rev-parse HEAD FETCH_HEAD > evidence/revisions.txt
+          sha256sum hazardscout-v2-source.patch >> evidence/revisions.txt
+          setsid ros2 launch hazardscout_sim simulation.launch.py backend:=${{ matrix.backend }} render:=headless > evidence/simulator.log 2>&1 &
+          sim=$!
+          trap 'kill -INT -- "-$sim" 2>/dev/null || true' EXIT
+          timeout 45 python3 - <<'PY' | tee evidence/scan_geometry.log
+          import json
+          import math
+          from pathlib import Path
+          from statistics import median
+          from geometry_msgs.msg import Twist
+          from nav_msgs.msg import Odometry
+          import rclpy
+          from rclpy.qos import qos_profile_sensor_data
+          from sensor_msgs.msg import LaserScan
+          import time
+          from hazardscout_sim.geometry import ray_entry, read_world
+          from hazardscout_sim.ros_node import get_yaw
+
+          _, boxes = read_world('robot_simulation/worlds/inspection.sdf')
+          rclpy.init()
+          node = rclpy.create_node('stationary_scan_geometry')
+          poses, scans = [], []
+          node.create_subscription(Odometry, '/odom', poses.append, 10)
+          node.create_subscription(LaserScan, '/scan', scans.append, qos_profile_sensor_data)
+          command = node.create_publisher(Twist, '/cmd_vel', 10)
+
+          def sample(seconds, turn=0.0):
+              end = time.monotonic() + seconds
+              msg = Twist()
+              msg.angular.z = turn
+              next_command = 0.0
+              while time.monotonic() < end:
+                  rclpy.spin_once(node, timeout_sec=0.01)
+                  now = time.monotonic()
+                  if now >= next_command:
+                      command.publish(msg)
+                      next_command = now + 0.05
+
+          def inspect(label):
+              assert poses and len(scans) >= 3, 'No samples'
+              pose = poses[-1].pose.pose
+              x, y, yaw = pose.position.x, pose.position.y, get_yaw(pose.orientation)
+              scan = scans[-1]
+              baseline = []
+              for angle in range(360):
+                  theta = yaw + math.radians(angle)
+                  baseline.append(min(ray_entry(x, y, math.cos(theta), math.sin(theta), box)
+                                      for box in boxes))
+              points = [(round(math.degrees(scan.angle_min + i * scan.angle_increment)), value)
+                        for i, value in enumerate(scan.ranges)
+                        if math.isfinite(value) and scan.range_min <= value <= scan.range_max]
+              assert len(points) >= 180 and all(map(math.isfinite, baseline))
+              def rmse(direction, angle):
+                  return math.sqrt(sum((value - baseline[(direction * i + angle) % 360]) ** 2
+                                       for i, value in points) / len(points))
+              best = min((rmse(direction, angle), direction, angle)
+                         for direction in (1, -1) for angle in range(-180, 180))
+              result = {'label': label, 'pose': [x, y, yaw], 'valid_returns': len(points),
+                        'nominal_rmse_m': rmse(1, 0), 'best_rmse_m': best[0],
+                        'best_angle_direction': best[1], 'best_offset_deg': best[2],
+                        'median_range_m': median(v for _, v in points),
+                        'near_range_fraction': sum(v < 0.25 for _, v in points) / len(points),
+                        'reported_cardinal_m': {str(i): min(points, key=lambda p: abs(p[0] - i))[1]
+                                                for i in (-180, -90, 0, 90)},
+                        'sdf_cardinal_m': {str(i): baseline[i % 360] for i in (-180, -90, 0, 90)}}
+              with Path('evidence/scan_geometry.jsonl').open('a') as output:
+                  print(json.dumps({**result, 'raw_ranges_m': [float(v) if math.isfinite(v) else None
+                                                               for v in scan.ranges]}), file=output)
+              print(json.dumps(result))
+              return yaw
+
+          try:
+              deadline = time.monotonic() + 25
+              while not (scans and poses) and time.monotonic() < deadline:
+                  rclpy.spin_once(node, timeout_sec=0.1)
+              sample(1.5)
+              first = inspect('spawn')
+              sample(1.6, turn=0.50)
+              sample(1.5)
+              second = inspect('after_turn')
+              assert abs(math.remainder(second - first, math.tau)) > 0.3, 'Turn did not execute'
+          finally:
+              command.publish(Twist())
+              node.destroy_node()
+              rclpy.shutdown()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hazardscout-static-scan-${{ matrix.backend }}
+          path: evidence/
