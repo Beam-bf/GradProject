@@ -2,7 +2,7 @@
 import math
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 try:
     from ros_bridge import Bridge, tf2_ros
@@ -44,3 +44,19 @@ class BridgePoseTests(unittest.TestCase):
         ]:
             with self.subTest(xyz=xyz, quat=quat):
                 self.assertIsNone(self.observe(xyz, quat))
+
+
+    def test_thermal_watchdog_checks_both_streams_without_refreshing_good_status(self):
+        node = SimpleNamespace(last_frame=8.0, last_thermal_decision=(8.5, "HAZARD"),
+                               sensor_timeout=3, live=Mock())
+        with patch("ros_bridge.time.monotonic", return_value=10.0):
+            Bridge.update_thermal_health(node, watchdog=True)
+        node.live.note.assert_not_called()
+        with patch("ros_bridge.time.monotonic", return_value=11.1):
+            Bridge.update_thermal_health(node, watchdog=True)
+        node.live.note.assert_called_once_with("thermal", "stale", "No recent virtual camera frames")
+        node.live.reset_mock()
+        node.last_frame, node.last_thermal_decision = 13.0, (10.0, "SAFE")
+        with patch("ros_bridge.time.monotonic", return_value=13.1):
+            Bridge.update_thermal_health(node, watchdog=True)
+        node.live.note.assert_called_once_with("thermal", "stale", "No recent classifier decisions")

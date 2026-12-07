@@ -1,0 +1,14 @@
+{
+  "states_in_order": [
+    "NO_READING",
+    "SAFE",
+    "MOVE_CLOSER",
+    "HAZARD",
+    "NO_READING"
+  ],
+  "at_3_m": "SAFE",
+  "at_source": "HAZARD",
+  "after_tf_timeout": "NO_READING",
+  "retained_map_hazards": 1,
+  "simulated": true
+}

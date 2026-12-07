@@ -1,0 +1,21 @@
+test_gas_persistence_and_missing_reading (test_dashboard.DashboardTests.test_gas_persistence_and_missing_reading) ... ok
+test_replay_api_and_persistence (test_dashboard.DashboardTests.test_replay_api_and_persistence) ... ok
+test_thermal_shape (test_dashboard.DashboardTests.test_thermal_shape) ... ok
+test_existing_events_only_database_can_open_without_losing_events (test_live_state.LiveStateTests.test_existing_events_only_database_can_open_without_losing_events) ... ok
+test_freshness_hides_stale_overlays_and_retains_grid (test_live_state.LiveStateTests.test_freshness_hides_stale_overlays_and_retains_grid) ... ok
+test_grid_change_drops_incompatible_pose_and_route (test_live_state.LiveStateTests.test_grid_change_drops_incompatible_pose_and_route) ... ok
+test_invalid_payload_and_metadata_do_not_enter_the_database (test_live_state.LiveStateTests.test_invalid_payload_and_metadata_do_not_enter_the_database) ... ok
+test_observation_remains_after_robot_moves_and_reopen (test_live_state.LiveStateTests.test_observation_remains_after_robot_moves_and_reopen) ... ok
+test_planar_rotation_and_bad_transform (test_live_state.LiveStateTests.test_planar_rotation_and_bad_transform) ... ok
+test_state_api_uses_store_and_standalone_has_no_invented_map (test_live_state.LiveStateTests.test_state_api_uses_store_and_standalone_has_no_invented_map) ... ok
+test_rotated_origin_grid_is_not_silently_reset (test_navigation_view.NavigationViewTests.test_rotated_origin_grid_is_not_silently_reset) ... ok
+test_saved_map_cells_and_geometry_must_both_match (test_navigation_view.NavigationViewTests.test_saved_map_cells_and_geometry_must_both_match) ... ok
+test_finite_map_pose_and_yaw (test_ros_bridge.BridgePoseTests.test_finite_map_pose_and_yaw) ... ok
+test_missing_tf_reports_no_pose (test_ros_bridge.BridgePoseTests.test_missing_tf_reports_no_pose) ... ok
+test_nonfinite_pose_or_unusable_quaternion_reports_no_pose (test_ros_bridge.BridgePoseTests.test_nonfinite_pose_or_unusable_quaternion_reports_no_pose) ... ok
+test_thermal_watchdog_checks_both_streams_without_refreshing_good_status (test_ros_bridge.BridgePoseTests.test_thermal_watchdog_checks_both_streams_without_refreshing_good_status) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 1.542s
+
+OK

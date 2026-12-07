@@ -9,6 +9,8 @@ import sqlite3
 import sys
 import threading
 
+from live_state import LiveState, normalized_pose
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "kareem_ai"))
 from hazard_event import check, make_event, to_json
@@ -52,22 +54,50 @@ class Store:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(self.path, check_same_thread=False)
         self.lock = threading.Lock()
+        self.db.execute("PRAGMA foreign_keys = ON")
         self.db.execute("""CREATE TABLE IF NOT EXISTS events (
             seq INTEGER PRIMARY KEY, event_id TEXT NOT NULL UNIQUE,
             received_at TEXT NOT NULL, payload TEXT NOT NULL)""")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS event_observations (
+            event_id TEXT PRIMARY KEY REFERENCES events(event_id) ON DELETE CASCADE,
+            map_id TEXT NOT NULL, frame_id TEXT NOT NULL,
+            x REAL NOT NULL, y REAL NOT NULL, yaw REAL NOT NULL,
+            timestamp TEXT NOT NULL, kind TEXT NOT NULL, decision TEXT NOT NULL)""")
+        self.db.execute("""CREATE INDEX IF NOT EXISTS observation_scope
+            ON event_observations(map_id, frame_id, decision)""")
         self.db.commit()
 
-    def add(self, event):
-        problems = check(event)
+    def add(self, event, observation=None, map_id=None):
+        try:
+            problems = check(event)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("Invalid event value") from exc
         if problems:
             raise ValueError("; ".join(problems))
         if not isinstance(event["event_id"], str) or not event["event_id"]:
             raise ValueError("event_id must be nonempty text")
+        if not isinstance(event["note"], str) or not (event["model"] is None or isinstance(event["model"], str)):
+            raise ValueError("note must be text and model must be text or null")
+        if observation is not None:
+            point = normalized_pose(observation)
+            frame = observation.get("frame_id") if point else None
+            if (point is None or not isinstance(frame, str) or not frame.strip() or
+                    not isinstance(map_id, str) or not map_id.strip()):
+                raise ValueError("Observation must be a finite pose in an identified map and frame")
+        payload = to_json(event)
         received_at = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
         with self.lock, self.db:
             cur = self.db.execute("INSERT OR IGNORE INTO events(event_id,received_at,payload) VALUES(?,?,?)",
-                                  (event["event_id"], received_at, to_json(event)))
-            return cur.rowcount == 1
+                                  (event["event_id"], received_at, payload))
+            if cur.rowcount != 1:
+                return False
+            if observation is not None:
+                self.db.execute("""INSERT INTO event_observations
+                    (event_id,map_id,frame_id,x,y,yaw,timestamp,kind,decision)
+                    VALUES (?,?,?,?,?,?,?,?,?)""",
+                    (event["event_id"], map_id, frame, point["x"], point["y"], point["yaw"],
+                     event["timestamp"], event["kind"], event["decision"]))
+            return True
 
     def latest(self, limit=100):
         with self.lock:
@@ -75,17 +105,46 @@ class Store:
                                    (min(1000, max(1, limit)),)).fetchall()
         return [dict(received_at=ts, event=json.loads(p)) for ts, p in rows]
 
+    def latest_with_observations(self, map_id, limit=100):
+        with self.lock:
+            rows = self.db.execute("""SELECT e.received_at,e.payload,o.frame_id,o.x,o.y,o.yaw
+                FROM events AS e LEFT JOIN event_observations AS o
+                ON e.event_id=o.event_id AND o.map_id=? ORDER BY e.seq DESC LIMIT ?""",
+                                   (map_id, min(1000, max(1, limit)))).fetchall()
+        return [dict(received_at=ts, event=json.loads(p),
+                     observation=dict(frame_id=frame, x=x, y=y, yaw=yaw) if frame else None)
+                for ts, p, frame, x, y, yaw in rows]
+
+    def observations(self, map_id, frame_id):
+        """Confirmed observation positions only, independent of the recent-event window."""
+        if not map_id or not frame_id:
+            return []
+        with self.lock:
+            rows = self.db.execute("""SELECT o.event_id,o.timestamp,o.kind,o.decision,o.x,o.y,o.yaw
+                FROM event_observations AS o JOIN events AS e ON o.event_id=e.event_id
+                WHERE o.map_id=? AND o.frame_id=? AND o.decision='HAZARD' ORDER BY e.seq DESC""",
+                                   (map_id, frame_id)).fetchall()
+        keys = ("event_id", "timestamp", "kind", "decision", "x", "y", "yaw")
+        return [dict(zip(keys, row)) for row in rows]
+
     def close(self):
-        self.db.close()
+        with self.lock:
+            self.db.close()
 
 
-def server(store, port):
+def server(store, port, state=None):
+    if state is None:
+        standalone = LiveState()
+        state = lambda: standalone.snapshot(store, None)
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/":
                 body, content = (HERE / "index.html").read_bytes(), "text/html; charset=utf-8"
             elif self.path == "/events.json":
                 body, content = json.dumps(store.latest(), allow_nan=False).encode(), "application/json"
+            elif self.path == "/state.json":
+                body, content = json.dumps(state(), allow_nan=False).encode(), "application/json"
             else:
                 self.send_error(404)
                 return

@@ -1,0 +1,187 @@
+{
+  "completed": true,
+  "mission_message": "[INFO] [1796672904.505552797] [hazardscout_waypoints_v2]: MISSION COMPLETE in 63.3 seconds",
+  "mission_csv": [
+    {
+      "waypoint": "1",
+      "goal_x": "3.072",
+      "goal_y": "0.41100000000000003",
+      "actual_x": "3.045",
+      "actual_y": "0.419",
+      "position_error_m": "0.028",
+      "time_s": "21.7",
+      "status": "SUCCESS",
+      "reason": ""
+    },
+    {
+      "waypoint": "2",
+      "goal_x": "4.522",
+      "goal_y": "0.461",
+      "actual_x": "4.497",
+      "actual_y": "0.46",
+      "position_error_m": "0.025",
+      "time_s": "15.1",
+      "status": "SUCCESS",
+      "reason": ""
+    },
+    {
+      "waypoint": "3",
+      "goal_x": "4.5",
+      "goal_y": "2.9",
+      "actual_x": "4.5",
+      "actual_y": "2.874",
+      "position_error_m": "0.026",
+      "time_s": "26.4",
+      "status": "SUCCESS",
+      "reason": ""
+    }
+  ],
+  "events": 132,
+  "census": {
+    "gas:NO_READING": 1,
+    "gas:SAFE": 2,
+    "thermal:MOVE_CLOSER": 33,
+    "thermal:HAZARD": 20,
+    "gas:MOVE_CLOSER": 1,
+    "gas:HAZARD": 1,
+    "thermal:SAFE": 74
+  },
+  "all_simulated": true,
+  "moving_census": {
+    "thermal:MOVE_CLOSER": 33,
+    "thermal:HAZARD": 19,
+    "gas:MOVE_CLOSER": 1,
+    "gas:HAZARD": 1,
+    "thermal:SAFE": 69,
+    "gas:SAFE": 1
+  },
+  "moving_hazard_examples": {
+    "gas": {
+      "event": {
+        "decision": "HAZARD",
+        "distance_m": null,
+        "event_id": "02ad4675-4773-4edf-b94b-1aa2be7a0c4e",
+        "frame_id": "map",
+        "kind": "gas",
+        "max_temp_c": null,
+        "model": null,
+        "note": "Synthetic gas index 0.75/1.00; demo threshold, not ppm",
+        "probability": null,
+        "robot_pose": {
+          "x": 2.964650730268291,
+          "y": 0.442781368627376,
+          "yaw": -0.2878343003682876
+        },
+        "schema_version": "0.1",
+        "severity": "standard",
+        "simulated": true,
+        "source": "abdullah_gas_demo",
+        "timestamp": "2026-12-07T19:47:41.649+00:00"
+      },
+      "nearest_odom": {
+        "stamp": "1796672861.657842901",
+        "x": "2.96642472199843",
+        "y": "0.4422561681741972",
+        "v": "0.09252400314064523",
+        "w": "-3.547062643605159e-11",
+        "frame": "odom",
+        "child": "base_link"
+      },
+      "stamp_diff_seconds": 0.0088
+    },
+    "thermal": {
+      "event": {
+        "decision": "HAZARD",
+        "distance_m": 0.99,
+        "event_id": "310ac55a-e83e-4376-92af-1f91df7e4daa",
+        "frame_id": "map",
+        "kind": "thermal",
+        "max_temp_c": 200.0,
+        "model": "forest_v3",
+        "note": "SIMULATED heat; seen: simulated_inspection_hotspot",
+        "probability": 1.0,
+        "robot_pose": {
+          "x": 2.658,
+          "y": 0.534,
+          "yaw": -0.288
+        },
+        "schema_version": "0.1",
+        "severity": "standard",
+        "simulated": true,
+        "source": "thermal_ai",
+        "timestamp": "2026-12-07T19:47:38.449+00:00"
+      },
+      "nearest_odom": {
+        "stamp": "1796672858.457882805",
+        "x": "2.660023068955708",
+        "y": "0.5329681394947863",
+        "v": "0.1",
+        "w": "-5.15452014404616e-10",
+        "frame": "odom",
+        "child": "base_link"
+      },
+      "stamp_diff_seconds": 0.0089
+    }
+  },
+  "all_locations_in_sqlite": 131,
+  "hazard_markers_end": 21,
+  "map": {
+    "frame_id": "map",
+    "width": 101,
+    "height": 101,
+    "resolution": 0.05000000074505806,
+    "origin": {
+      "x": -0.053,
+      "y": -0.014,
+      "yaw": 0.0
+    },
+    "revision": 1
+  },
+  "grid_occupancy_values": [
+    -1,
+    0,
+    100
+  ],
+  "robot_end": {
+    "x": 4.500288572192722,
+    "y": 2.8736449928674785,
+    "yaw": 1.5817453149615823
+  },
+  "path_source_end": "Saved A* route (not a live plan)",
+  "path_points_end": 4,
+  "path_sources_seen": [
+    "Saved A* route (not a live plan)"
+  ],
+  "max_path_points": 4,
+  "health_end": {
+    "thermal": {
+      "state": "live",
+      "age_s": 0.036,
+      "detail": "Virtual camera and classifier reporting"
+    },
+    "gas": {
+      "state": "live",
+      "age_s": 0.342,
+      "detail": "Spatial unitless simulation"
+    },
+    "map": {
+      "state": "stale",
+      "age_s": 64.376,
+      "detail": "Occupancy grid in map"
+    },
+    "pose": {
+      "state": "live",
+      "age_s": 0.104,
+      "detail": "Robot position in map"
+    },
+    "path": {
+      "state": "live",
+      "age_s": 0.104,
+      "detail": "Saved route; live grid matches reference geometry and cells"
+    }
+  },
+  "event_to_database_s": {
+    "min": 0.0,
+    "max": 0.002
+  }
+}

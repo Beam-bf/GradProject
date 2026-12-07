@@ -59,3 +59,7 @@ The smoke test starts the detector and dashboard in an isolated local ROS domain
 ## Final report and handoff
 
 See the [final handoff](evidence/final/TEAM-HANDOFF.md) for the report section, dashboard screenshots, validation logs, and the fallback inspection mission runbook. Source ROS 2 Jazzy before running the unit suite if you want to include the three ROS-specific pose checks.
+
+## Integrated map and pose-coupled thermal mode
+
+Use `--integrated --demo-inputs` alongside Kareem's single `thermal_node`; this mode rejects the legacy `--thermal-input` flag. The dashboard displays the occupancy map, a fresh robot pose, live plan or explicitly labelled saved route/travelled trail, map-scoped confirmed **robot observation** positions, and data-source health. Existing SQLite event logs and the standalone/legacy demo still work. See the [team interface and reproduction steps](evidence/upgrade/TEAM-INTERFACE.md) and [new verification evidence](evidence/upgrade/RESULTS.md).

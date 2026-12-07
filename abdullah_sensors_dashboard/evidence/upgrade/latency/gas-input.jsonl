@@ -1,0 +1,11 @@
+{"kind": "gas", "event_id": "fff26104-7bd8-47c3-a898-48356ae35329", "decision": "SAFE", "input_epoch_ms": 1796672777930.038, "first_high_epoch_ms": null}
+{"kind": "gas", "event_id": "40283bc4-5f80-444e-94ab-63c9194466f3", "decision": "MOVE_CLOSER", "input_epoch_ms": 1796672780430.0713, "first_high_epoch_ms": 1796672780430.0713}
+{"kind": "gas", "event_id": "7d2c44ee-c1e3-4450-9660-dd5200677552", "decision": "HAZARD", "input_epoch_ms": 1796672780930.0776, "first_high_epoch_ms": 1796672780430.0713}
+{"kind": "gas", "event_id": "3782725c-2869-45f1-bd7f-5e45beaa86fb", "decision": "NO_READING", "input_epoch_ms": 1796672783430.0571, "first_high_epoch_ms": null}
+{"kind": "gas", "event_id": "bc9a756b-3b58-43ea-93ac-e915a640a0a7", "decision": "SAFE", "input_epoch_ms": 1796672786430.078, "first_high_epoch_ms": null}
+{"kind": "gas", "event_id": "a23cf351-135b-443f-a797-faa65f913f23", "decision": "MOVE_CLOSER", "input_epoch_ms": 1796672792430.0554, "first_high_epoch_ms": 1796672792430.0554}
+{"kind": "gas", "event_id": "653d042d-0269-43ee-8fc2-fcdc2fdcd2ff", "decision": "HAZARD", "input_epoch_ms": 1796672792930.3367, "first_high_epoch_ms": 1796672792430.0554}
+{"kind": "gas", "event_id": "895a41af-8001-4c5e-b5f5-42ee1ef5171f", "decision": "NO_READING", "input_epoch_ms": 1796672795430.064, "first_high_epoch_ms": null}
+{"kind": "gas", "event_id": "eff33806-ed11-4628-80b3-5ec75f356268", "decision": "SAFE", "input_epoch_ms": 1796672798430.0955, "first_high_epoch_ms": null}
+{"kind": "gas", "event_id": "ea705d30-a02e-4783-a258-618027187753", "decision": "MOVE_CLOSER", "input_epoch_ms": 1796672804430.1604, "first_high_epoch_ms": 1796672804430.1604}
+{"kind": "gas", "event_id": "2a27d7e7-e5fc-4021-aba0-9904a97bc93d", "decision": "HAZARD", "input_epoch_ms": 1796672804930.0544, "first_high_epoch_ms": 1796672804430.1604}
