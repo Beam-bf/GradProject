@@ -1,0 +1,36 @@
+[INFO] [launch]: All log files can be found below /home/s3956/.ros/log/2026-12-07-23-50-48-895067-beamlak-fiseha-VirtualBox-2972
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_sim-1]: process started with pid [2992]
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[robot_sim-1] Traceback (most recent call last):
+[robot_sim-1]   File "/tmp/hazardscout-pinned-Soypbi/install/hazardscout_sim/lib/hazardscout_sim/robot_sim", line 33, in <module>
+[robot_sim-1]     sys.exit(load_entry_point('hazardscout-sim==0.1.0', 'console_scripts', 'robot_sim')())
+[robot_sim-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[robot_sim-1]   File "/tmp/hazardscout-pinned-Soypbi/install/hazardscout_sim/lib/hazardscout_sim/robot_sim", line 25, in importlib_load_entry_point
+[robot_sim-1]     return next(matches).load()
+[robot_sim-1]            ^^^^^^^^^^^^^^^^^^^^
+[robot_sim-1]   File "/usr/lib/python3.12/importlib/metadata/__init__.py", line 205, in load
+[robot_sim-1]     module = import_module(match.group('module'))
+[robot_sim-1]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[robot_sim-1]   File "/usr/lib/python3.12/importlib/__init__.py", line 90, in import_module
+[robot_sim-1]     return _bootstrap._gcd_import(name[level:], package, level)
+[robot_sim-1]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+[robot_sim-1]   File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+[robot_sim-1]   File "/tmp/hazardscout-pinned-Soypbi/install/hazardscout_sim/lib/python3.12/site-packages/hazardscout_sim/ros_node.py", line 14, in <module>
+[robot_sim-1]     from std_msgs.msg import String
+[robot_sim-1]   File "/opt/ros/jazzy/lib/python3.12/site-packages/std_msgs/msg/__init__.py", line 29, in <module>
+[robot_sim-1]     from std_msgs.msg._u_int8 import UInt8  # noqa: F401
+[robot_sim-1]     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+[robot_sim-1]   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+[robot_sim-1]   File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+[robot_sim-1]   File "<frozen importlib._bootstrap_external>", line 1128, in get_code
+[robot_sim-1]   File "<frozen importlib._bootstrap_external>", line 1187, in get_data
+[robot_sim-1] KeyboardInterrupt
+[ERROR] [robot_sim-1]: process has died [pid 2992, exit code -2, cmd '/tmp/hazardscout-pinned-Soypbi/install/hazardscout_sim/lib/hazardscout_sim/robot_sim --ros-args --params-file /tmp/launch_params_uluwtyh5'].

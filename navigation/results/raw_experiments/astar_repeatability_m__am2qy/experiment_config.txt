@@ -1,0 +1,7 @@
+Navigation commit: fc9d0d883a31ef3189ec4aacc0a9a9b75bf8a919
+Simulator source revision: d1d71ec
+Backend: fallback
+Trials: 3
+Goal: (4.5, 2.9)
+Goal tolerance: 0.03 m
+Path deviation limit: 0.06 m

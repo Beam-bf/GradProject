@@ -1,0 +1,3 @@
+[INFO] [1796673229.795578896] [hazardscout_waypoints_v2]: HazardScout waypoint controller ready; results: evidence/navigation_v2/run_1796673229780847789/mission_results.csv
+[INFO] [1796673229.797268790] [hazardscout_waypoints_v2]: A* route controller ready
+[INFO] [1796673230.782165911] [hazardscout_waypoints_v2]: Starting HazardScout inspection mission

@@ -1,0 +1,8 @@
+[INFO] [1796673154.965809629] [hazardscout_waypoints_v2]: HazardScout waypoint controller ready; results: evidence/navigation_v2/run_1796673154946624905/mission_results.csv
+[INFO] [1796673154.966944934] [hazardscout_waypoints_v2]: A* route controller ready
+[INFO] [1796673155.848882252] [hazardscout_waypoints_v2]: Starting HazardScout inspection mission
+[INFO] [1796673177.550423071] [hazardscout_waypoints_v2]: Waypoint 1 reached (error=0.029 m)
+[INFO] [1796673192.651051194] [hazardscout_waypoints_v2]: Waypoint 2 reached (error=0.025 m)
+[INFO] [1796673219.049826511] [hazardscout_waypoints_v2]: Waypoint 3 reached (error=0.027 m)
+[INFO] [1796673219.148394998] [hazardscout_waypoints_v2]: MISSION COMPLETE in 63.3 seconds
+[INFO] [1796673219.148666650] [hazardscout_waypoints_v2]: Results saved: evidence/navigation_v2/run_1796673154946624905/mission_results.csv

@@ -1,0 +1,6 @@
+[INFO] [launch]: All log files can be found below /home/s3956/.ros/log/2026-12-07-23-50-53-270597-beamlak-fiseha-VirtualBox-3006
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [robot_sim-1]: process started with pid [3012]
+[robot_sim-1] [INFO] [1796673054.250216096] [hazardscout_sim]: Drive state: command_timeout
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [robot_sim-1]: process has finished cleanly [pid 3012]

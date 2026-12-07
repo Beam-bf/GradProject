@@ -1,0 +1,58 @@
+{
+    "trials": [
+        {
+            "trial": 1,
+            "samples": 3180,
+            "executed_distance_m": 6.000360792910205,
+            "mean_deviation_m": 0.0057226881236536065,
+            "max_deviation_m": 0.019208393925159887,
+            "rmse_m": 0.00845598591461465,
+            "final_goal_error_m": 0.02497040040975614
+        },
+        {
+            "trial": 2,
+            "samples": 3176,
+            "executed_distance_m": 5.998917990681385,
+            "mean_deviation_m": 0.0064823404725359605,
+            "max_deviation_m": 0.019602452051878095,
+            "rmse_m": 0.008720473576864115,
+            "final_goal_error_m": 0.02633013029569227
+        },
+        {
+            "trial": 3,
+            "samples": 3173,
+            "executed_distance_m": 5.999655322229689,
+            "mean_deviation_m": 0.0065496177722581695,
+            "max_deviation_m": 0.019613166642093668,
+            "rmse_m": 0.008732095655970207,
+            "final_goal_error_m": 0.025969491951678948
+        }
+    ],
+    "summary": {
+        "executed_distance_m": {
+            "mean": 5.999644701940426,
+            "sample_std": 0.0007214597430068518,
+            "maximum": 6.000360792910205
+        },
+        "mean_deviation_m": {
+            "mean": 0.006251548789482579,
+            "sample_std": 0.000459240418147484,
+            "maximum": 0.0065496177722581695
+        },
+        "max_deviation_m": {
+            "mean": 0.019474670873043883,
+            "sample_std": 0.00023066482250591282,
+            "maximum": 0.019613166642093668
+        },
+        "rmse_m": {
+            "mean": 0.008636185049149658,
+            "sample_std": 0.0001561651825666056,
+            "maximum": 0.008732095655970207
+        },
+        "final_goal_error_m": {
+            "mean": 0.025756674219042448,
+            "sample_std": 0.0007044039190481374,
+            "maximum": 0.02633013029569227
+        }
+    }
+}

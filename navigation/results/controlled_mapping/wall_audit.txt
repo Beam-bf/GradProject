@@ -1,0 +1,30 @@
+HAZARDSCOUT WALL RECONSTRUCTION AUDIT
+
+Map dimensions: 101 x 101
+Resolution: 0.05 m
+Matching tolerance: 0.10 m
+
+Left wall recall: 100.00%
+Right wall recall: 52.48%
+Bottom wall recall: 100.00%
+Top wall recall: 100.00%
+
+X extent: -0.028 to 5.022 m
+Y extent: -0.010 to 5.040 m
+
+Rightmost five column occupied counts:
+2, 2, 2, 2, 50
+
+Possible contributing factors:
+- Occupancy grid discretisation
+- Map boundary clipping
+- SLAM scan endpoint reconstruction
+
+Root cause not conclusively established.
+
+Mitigation:
+The saved-map A* planner treats map boundaries
+and unknown space as blocked and applies
+obstacle inflation.
+
+Further investigation is required in GP2.
