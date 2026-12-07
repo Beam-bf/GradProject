@@ -1,0 +1,12 @@
+{
+    "resolution_m": 0.05,
+    "boundary_tolerance_m": 0.1,
+    "alignment": "Nominal identity map/world alignment",
+    "observed_map_percent": 71.74257425742574,
+    "unknown_map_percent": 28.257425742574256,
+    "free_space_coverage_percent": 80.11717319663127,
+    "boundary_precision_percent": 100.0,
+    "boundary_recall_percent": 69.1785983421251,
+    "boundary_iou": 0.32906626506024095,
+    "mean_boundary_error_m": 0.025070926979858514
+}

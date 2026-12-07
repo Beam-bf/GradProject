@@ -1,0 +1,19 @@
+test_blocked (__main__.ControllerTests.test_blocked) ... ok
+test_completed_waypoints (__main__.ControllerTests.test_completed_waypoints) ... ok
+test_invalid_pose (__main__.ControllerTests.test_invalid_pose) ... ok
+test_invalid_quaternion (__main__.ControllerTests.test_invalid_quaternion) ... ok
+test_invalid_scan (__main__.ControllerTests.test_invalid_scan) ... ok
+test_invalid_scan_latches_even_after_recovery (__main__.ControllerTests.test_invalid_scan_latches_even_after_recovery) ... ok
+test_missing_scan_after_start (__main__.ControllerTests.test_missing_scan_after_start) ... ok
+test_missing_sector (__main__.ControllerTests.test_missing_sector) ... ok
+test_no_sensor_startup (__main__.ControllerTests.test_no_sensor_startup) ... ok
+test_signed_scan (__main__.ControllerTests.test_signed_scan) ... ok
+test_stale_source_stamp (__main__.ControllerTests.test_stale_source_stamp) ... ok
+test_unique_logs (__main__.ControllerTests.test_unique_logs) ... ok
+test_valid_motion (__main__.ControllerTests.test_valid_motion) ... ok
+test_wrapped_scan (__main__.ControllerTests.test_wrapped_scan) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.053s
+
+OK
