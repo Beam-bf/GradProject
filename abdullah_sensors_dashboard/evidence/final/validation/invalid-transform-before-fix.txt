@@ -1,0 +1,6 @@
+nan bridge alive after 5s
+[ERROR] [1796657561.537576254] []: TF_NAN_INPUT: Ignoring transform for child_frame_id "base_link" from authority "default_authority" because of a nan value in the transform (nan 0.000000 0.000000) (0.000000 0.000000 0.000000 1.000000)
+inf bridge exited before cleanup
+Traceback (most recent call last):
+    raise ValueError("; ".join(problems))
+ValueError: robot_pose must be null or x, y, yaw numbers

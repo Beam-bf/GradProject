@@ -1,0 +1,5 @@
+waypoint,goal_x,goal_y,actual_x,actual_y,position_error_m,time_s,status
+1,1.0,1.6,1.011,1.525,0.075,5.5,SUCCESS
+2,1.0,2.8,1.0,2.725,0.075,8.0,SUCCESS
+3,1.0,4.25,1.0,4.17,0.08,9.5,SUCCESS
+4,2.5,4.25,2.422,4.249,0.078,11.1,SUCCESS

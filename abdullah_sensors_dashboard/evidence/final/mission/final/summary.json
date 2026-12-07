@@ -1,0 +1,77 @@
+{
+  "mission_completed": true,
+  "success_waypoints": 4,
+  "run_terminal_line": "[INFO] [1796657762.785389480] [hazardscout_waypoints]: MISSION COMPLETE in 34.2 seconds",
+  "stored_events": 80,
+  "events_by_kind_during_linear_motion": {
+    "gas": 12,
+    "thermal": 59
+  },
+  "moving_hazard_examples": {
+    "gas": {
+      "sample": {
+        "decision": "HAZARD",
+        "distance_m": null,
+        "event_id": "244a5ebc-b427-4549-80f4-f5abac3117d4",
+        "frame_id": "map",
+        "kind": "gas",
+        "max_temp_c": null,
+        "model": null,
+        "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+        "probability": null,
+        "robot_pose": {
+          "x": 1.028042737506708,
+          "y": 1.3325792685966353,
+          "yaw": 1.6210950017585972
+        },
+        "schema_version": "0.1",
+        "severity": "standard",
+        "simulated": true,
+        "source": "abdullah_gas_demo",
+        "timestamp": "2026-12-07T15:35:32.558+00:00"
+      },
+      "odom": {
+        "stamp": "1796657732.561335010",
+        "x": "1.026986916434723",
+        "y": "1.3458191373143094",
+        "v": "0.16",
+        "w": "0.06393978842607151",
+        "frame": "odom",
+        "child": "base_link"
+      },
+      "time_difference_s": 0.0033
+    },
+    "thermal": {
+      "sample": {
+        "decision": "HAZARD",
+        "distance_m": 1.0,
+        "event_id": "726fb7c7-71c3-43a2-ba17-54d27f193079",
+        "frame_id": "map",
+        "kind": "thermal",
+        "max_temp_c": 95.0,
+        "model": "forest_v3",
+        "note": "SIMULATED heat",
+        "probability": 0.74,
+        "robot_pose": null,
+        "schema_version": "0.1",
+        "severity": "standard",
+        "simulated": true,
+        "source": "thermal_ai",
+        "timestamp": "2026-12-07T15:35:32.102+00:00"
+      },
+      "odom": {
+        "stamp": "1796657732.101090081",
+        "x": "1.029859506878561",
+        "y": "1.2722394923266827",
+        "v": "0.16",
+        "w": "0.08486725517545865",
+        "frame": "odom",
+        "child": "base_link"
+      },
+      "time_difference_s": 0.0009
+    }
+  },
+  "gas_pose_available": 12,
+  "thermal_pose_available": 0,
+  "criterion": "event timestamp within mission window, nearest measured simulated /odom stamp within 150 ms and abs(odom.twist.twist.linear.x) > 0.02 m/s"
+}

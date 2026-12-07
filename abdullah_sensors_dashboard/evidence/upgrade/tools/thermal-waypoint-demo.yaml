@@ -1,0 +1,17 @@
+/**:
+  ros__parameters:
+    use_sim_time: false
+    lens: "BAA"
+    rate_hz: 2.0
+    frames: 5
+    seed: 2026
+    camera_yaw: 0.0
+    laser_yaw: 0.0
+    base_frame: "base_link"
+    sources_frame: "map"
+    use_scan: true
+    source_names: ["simulated_inspection_hotspot"]
+    source_x: [1.0]
+    source_y: [2.60]
+    source_temp_c: [200.0]
+    source_size_cm: [35.0]

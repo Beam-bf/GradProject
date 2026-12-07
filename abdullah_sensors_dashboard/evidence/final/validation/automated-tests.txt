@@ -1,0 +1,11 @@
+test_gas_persistence_and_missing_reading (test_dashboard.DashboardTests.test_gas_persistence_and_missing_reading) ... ok
+test_replay_api_and_persistence (test_dashboard.DashboardTests.test_replay_api_and_persistence) ... ok
+test_thermal_shape (test_dashboard.DashboardTests.test_thermal_shape) ... ok
+test_finite_map_pose_and_yaw (test_ros_bridge.BridgePoseTests.test_finite_map_pose_and_yaw) ... ok
+test_missing_tf_reports_no_pose (test_ros_bridge.BridgePoseTests.test_missing_tf_reports_no_pose) ... ok
+test_nonfinite_pose_or_unusable_quaternion_reports_no_pose (test_ros_bridge.BridgePoseTests.test_nonfinite_pose_or_unusable_quaternion_reports_no_pose) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.521s
+
+OK

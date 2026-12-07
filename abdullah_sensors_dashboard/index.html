@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HazardScout · GP1 mission dashboard</title>
+<style>
+:root{color-scheme:dark;color:#edf4ff;background:#0e141d;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}body{max-width:90rem;margin:auto;padding:1.75rem 1.25rem 3rem}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.035em}h2{font-size:1.2rem}p{line-height:1.45}
+header{display:flex;gap:1rem;justify-content:space-between;align-items:flex-start;margin-bottom:1.4rem}
+.kicker{color:#70d8ed;font-weight:700;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.sub,.muted,figcaption,.map-note{color:#b4c6d9}.sub{margin-top:.25rem}.status{color:#a5ead0;font-size:.86rem;text-align:right;margin-top:.5rem}
+.status[data-error="true"]{color:#ffaaa2}
+.tag{display:inline-block;background:#513824;color:#ffdfab;padding:.35rem .6rem;border-radius:.4rem;font-size:.88rem}
+section,aside{background:#151f2d;border:1px solid #2c3d52;border-radius:.75rem;padding:1rem}
+.layout{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(16rem,1fr);gap:1rem}
+.panel-head{display:flex;gap:.5rem 1rem;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-bottom:.7rem}
+figure{margin:0}.map-box{position:relative;overflow:hidden;border-radius:.5rem;border:1px solid #31445b;background:#101822}
+#map{display:block;width:100%;height:clamp(19rem,46vh,37rem)}.empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#b4c6d9;text-align:center;padding:2rem}
+.empty[hidden]{display:none}figcaption,.map-note{font-size:.85rem;margin-top:.55rem}
+.legend{display:flex;list-style:none;flex-wrap:wrap;gap:.4rem 1.1rem;padding:0;margin:.65rem 0 0;font-size:.82rem;color:#cbd7e6}
+.legend span{display:inline-block;width:.7rem;height:.7rem;margin-right:.3rem;border:1px solid currentColor;vertical-align:baseline}
+.legend .occupied{background:#293341}.legend .free{background:#e8edf3}.legend .unknown{background:#7b8897}
+.legend .robot{color:#088868;background:#40e2b3;border-radius:50%}
+.legend .path{background:#37a8ff;border-color:#37a8ff}.legend .thermal{background:#ff715e;border-color:#ff715e;border-radius:50%}
+.legend .gas{background:#ffae49;border-color:#ffae49;transform:rotate(45deg)}
+#health{display:grid;gap:.55rem;margin-top:.65rem}
+.health-row{padding:.55rem .65rem;background:#192638;border-radius:.4rem}
+.health-head{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem;font-size:.85rem}
+.health-state{text-transform:capitalize;color:#ffd180;font-weight:700}.health-state[data-level="good"]{color:#9de3bb}
+.health-state[data-level="bad"]{color:#ffaaa2}.health-detail{display:block;color:#c1cfe1;margin-top:.2rem;font-size:.78rem}
+#poseText{margin-top:.8rem;font-size:.86rem}
+.event-panel{margin-top:1rem}label{display:inline-block;padding:.1rem .65rem .1rem 0;font-size:.85rem}
+select{color:inherit;background:#1b2a3f;border:1px solid #3f5471;border-radius:.3rem;padding:.25rem .3rem}input{accent-color:#5cd1ee}
+.scroll{overflow:auto;max-height:29rem;border:1px solid #31445b;border-radius:.45rem}
+table{border-collapse:collapse;width:100%;font-size:.86rem}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #31445b;white-space:nowrap}
+th{position:sticky;top:0;background:#1c2b40}td:last-child{white-space:normal;min-width:13rem}.HAZARD{color:#ff978c;font-weight:700}.MOVE_CLOSER{color:#ffd180}
+.SAFE{color:#9de3bb}.NO_READING{color:#c2cbda}#status{font-size:.85rem;margin-bottom:.6rem;min-height:1.3em}
+@media(max-width:780px){header{display:block}.status{text-align:left}.tag{margin-top:.65rem}.layout{grid-template-columns:1fr}}
+</style>
+<header>
+  <div>
+    <p class="kicker">GP1 · Mission monitoring</p>
+    <h1>HazardScout</h1>
+    <p class="sub">Occupancy, robot trajectory, and simulated hazard observations</p>
+  </div>
+  <div>
+    <span class="tag">Simulation only · not a safety alarm</span>
+    <div class="status" id="connection" role="status">Connecting…</div>
+  </div>
+</header>
+<main>
+  <div class="layout">
+    <section aria-labelledby="map-heading">
+      <div class="panel-head"><h2 id="map-heading">Occupancy and navigation</h2><small id="mapInfo" class="muted">No map</small></div>
+      <figure>
+        <div class="map-box">
+          <canvas id="map" aria-label="Occupancy map with robot position, trajectory and retained simulated observations"></canvas>
+          <div class="empty" id="mapEmpty">Waiting for a valid occupancy map. Events without a map position still appear in the log.</div>
+        </div>
+        <figcaption id="pathInfo">Navigation path unavailable.</figcaption>
+      </figure>
+      <ul class="legend" aria-label="Map symbols">
+        <li><span class="free"></span>Free</li><li><span class="occupied"></span>Occupied</li>
+        <li><span class="unknown"></span>Unknown</li><li><span class="robot"></span>Robot</li><li><span class="path"></span>Navigation path</li>
+        <li><span class="thermal"></span>Thermal observation</li><li><span class="gas"></span>Gas observation</li>
+      </ul>
+      <p id="markerInfo" class="map-note">Markers are the robot’s position at confirmed simulated observations, not hazard-source locations.</p>
+    </section>
+    <aside aria-labelledby="health-heading">
+      <div class="panel-head"><h2 id="health-heading">Data health</h2></div>
+      <div id="health"></div>
+      <p class="muted" id="poseText">Robot pose unavailable.</p>
+    </aside>
+  </div>
+  <section class="event-panel" aria-labelledby="event-heading">
+    <div class="panel-head">
+      <h2 id="event-heading">Persistent event log</h2>
+      <div>
+        <label>Sensor <select id="kind"><option value="">All</option><option>thermal</option><option>gas</option><option>combined</option></select></label>
+        <label><input type="checkbox" id="alerts"> Only hazard and check events</label>
+      </div>
+    </div>
+    <p id="status" class="muted">Waiting for events…</p>
+    <div class="scroll"><table><thead><tr><th>Event time (UTC)</th><th>Sensor</th><th>Decision</th><th>Data</th><th>Robot observation pose (m)</th><th>Source</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const [kind, alerts, rows, status, connection, canvas] = ["kind","alerts","rows","status","connection","map"].map($);
+const healthKeys = [["thermal","Thermal input"],["gas","Gas input"],["map","Occupancy map"],["pose","Robot pose / TF"],["path","Navigation path"]];
+const gridImage = document.createElement("canvas");
+const ctx = canvas.getContext("2d");
+const add = (parent, tag, cls, value) => {
+  const element=document.createElement(tag);
+  if (cls) element.className=cls;
+  if (value !== undefined) element.textContent=value;
+  parent.append(element);
+  return element;
+};
+const healthElements = healthKeys.map(([key,label]) => {
+  const card=add($("health"),"div","health-row");
+  const head=add(card,"div","health-head");
+  add(head,"strong","",label);
+  return [key,add(head,"span","health-state","Missing"),add(card,"span","health-detail","No data received.")];
+});
+let latest = {map:null, robot:null, path:[], observations:[], health:{}, events:[]};
+let lastMapKey = null;
+let lastEventKey = null;
+const displayed = new Set();
+const finite = Number.isFinite;
+const point = p => p && finite(p.x) && finite(p.y);
+const formatPoint = (p, frame) => point(p) ? p.x.toFixed(2)+", "+p.y.toFixed(2)+(frame ? " ("+frame+")" : "") : "Unavailable";
+const validMap = m => m && Number.isInteger(m.width) && m.width > 0 && Number.isInteger(m.height) && m.height > 0 &&
+  finite(m.resolution) && m.resolution > 0 && point(m.origin) && finite(m.origin.yaw) && Array.isArray(m.data) && m.data.length===m.width*m.height;
+function renderHealth(health, online) {
+  for (const [key, badge, detail] of healthElements) {
+    const h=health[key] || {};
+    const state=online ? String(h.state || "missing") : "offline";
+    badge.textContent=state.replaceAll("_"," ");
+    badge.dataset.level=/^(ok|fresh|healthy|active|ready|live|available)$/i.test(state) ? "good" :
+      /^(missing|stale|invalid|error|offline|unavailable|no_reading)$/i.test(state) ? "bad" : "warn";
+    const age=finite(h.age_s) && h.age_s>=0 ? " · "+h.age_s.toFixed(1)+" s since input" : "";
+    detail.textContent=online ? String(h.detail || "No status detail.")+age : "No connection to the local dashboard.";
+  }
+}
+function renderEvents(entries) {
+  const visible=entries.filter(({event:e}) => (!kind.value || e.kind===kind.value) &&
+    (!alerts.checked || ["HAZARD","MOVE_CLOSER"].includes(e.decision)));
+  const ids=visible.map(({event:e})=>e.event_id);
+  const key=JSON.stringify(ids);
+  if (key!==lastEventKey) {
+    lastEventKey=key;
+    const fragment=document.createDocumentFragment();
+    for (const item of visible) {
+      const e=item.event;
+      const tr=add(fragment,"tr");
+      tr.dataset.eventId=e.event_id;
+      const p=item.observation || e.robot_pose;
+      const note=[finite(e.max_temp_c) ? e.max_temp_c.toFixed(1)+" °C":"",e.note].filter(Boolean).join(" · ");
+      const fields=[e.timestamp,e.kind,e.decision,e.simulated ? "SIMULATED":"Not marked simulated",
+        formatPoint(p,p?.frame_id || e.frame_id),e.source,note];
+      fields.forEach((value,i)=>add(tr,"td",i===2 ? e.decision : "",value ?? ""));
+    }
+    rows.replaceChildren(fragment);
+    const renderedAtMs=performance.timeOrigin+performance.now();
+    const eventIds=ids.filter(id=>!displayed.has(id));
+    for (const id of eventIds) displayed.add(id);
+    while (displayed.size>8192) displayed.delete(displayed.values().next().value);
+    if (eventIds.length) window.dispatchEvent(new CustomEvent("hazardscout-render",{detail:{eventIds,renderedAtMs}}));
+  }
+  status.textContent=entries.length ? visible.length+" shown · "+entries.length+" recent events" : "Waiting for events…";
+}
+function prepareMap(m) {
+  const key=JSON.stringify([latest.map_mode,m.revision,m.frame_id,m.width,m.height,m.resolution,m.origin.x,m.origin.y,m.origin.yaw]);
+  if(key===lastMapKey) return;
+  lastMapKey=key;
+  gridImage.width=m.width; gridImage.height=m.height;
+  const cache=gridImage.getContext("2d");
+  const pixels=cache.createImageData(m.width,m.height);
+  for(let row=0;row<m.height;row++) {
+    for(let col=0;col<m.width;col++) {
+      const occ=m.data[row*m.width+col];
+      const i=4*((m.height-1-row)*m.width+col);
+      const value=occ<0 ? 126 : 233-Math.round(192*occ/100);
+      pixels.data.set([value,Math.min(255,value+4),Math.min(255,value+10),255],i);
+    }
+  }
+  cache.putImageData(pixels,0,0);
+}
+function draw() {
+  const m=latest.map;
+  const rectangle=canvas.getBoundingClientRect();
+  const w=rectangle.width,h=rectangle.height;
+  if(!w || !h) return;
+  const dpr=Math.min(2,window.devicePixelRatio || 1);
+  const bw=Math.round(w*dpr), bh=Math.round(h*dpr);
+  if(canvas.width!==bw || canvas.height!==bh) {canvas.width=bw; canvas.height=bh;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const ready=validMap(m);
+  $("mapEmpty").hidden=ready;
+  const robot=latest.robot, path=latest.path, markers=latest.observations;
+  $("mapInfo").textContent=ready ? (latest.map_mode ? latest.map_mode+" · " : "")+m.frame_id+" frame · "+m.width+" × "+m.height+" cells · "+m.resolution.toFixed(3)+" m/cell" : "No map";
+  $("pathInfo").textContent=path.length>1 ? path.length+" nav points · "+(latest.path_source || "navigation path") : "Navigation path unavailable.";
+  $("poseText").textContent=point(robot) ? "Robot pose: "+formatPoint(robot,m?.frame_id)+" m" : "Robot pose unavailable.";
+  $("markerInfo").textContent=markers.length+" retained simulated observation"+(markers.length===1?"":"s")+
+    " with a displayable robot position. These markers are not hazard-source locations.";
+  if(!ready) {lastMapKey=null; return;}
+  prepareMap(m);
+  const scale=Math.min((w-28)/m.width,(h-28)/m.height);
+  if(scale<=0) return;
+  const left=(w-m.width*scale)/2, top=(h-m.height*scale)/2;
+  const cos=Math.cos(m.origin.yaw),sin=Math.sin(m.origin.yaw);
+  // ROS grid index 0 starts at its origin, with +y upwards; canvas +y is down.
+  // Project world coordinates into grid-local axes using R(-origin yaw).
+  const project=p=>{
+    const dx=p.x-m.origin.x,dy=p.y-m.origin.y;
+    return [left+scale*(dx*cos+dy*sin)/m.resolution,
+      top+scale*(m.height-(-dx*sin+dy*cos)/m.resolution)];
+  };
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(gridImage,left,top,m.width*scale,m.height*scale);
+  ctx.save();
+  ctx.beginPath();ctx.rect(left,top,m.width*scale,m.height*scale);ctx.clip();
+  if(path.length>1) {
+    ctx.lineWidth=3;ctx.strokeStyle="#168ff4";ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
+    let begun=false;
+    for(const p of path) {
+      if(!point(p)) {begun=false;continue;}
+      const [x,y]=project(p);
+      if(!begun) {ctx.moveTo(x,y);begun=true;} else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  for(const p of markers) {
+    if(p.decision!=="HAZARD" || !point(p)) continue;
+    const [x,y]=project(p);
+    ctx.fillStyle=p.kind==="gas" ? "#ffae49" : "#ff715e";
+    ctx.strokeStyle="#671e1a";ctx.lineWidth=1.5;ctx.beginPath();
+    if(p.kind==="gas"){ctx.moveTo(x,y-6);ctx.lineTo(x+6,y);ctx.lineTo(x,y+6);ctx.lineTo(x-6,y);ctx.closePath();}
+    else ctx.arc(x,y,5.5,0,2*Math.PI);
+    ctx.fill();ctx.stroke();
+  }
+  if(point(robot)) {
+    const [x,y]=project(robot);
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle="#40e2b3";ctx.strokeStyle="#075f4f";ctx.lineWidth=2;
+    ctx.beginPath();
+    if(finite(robot.yaw)) {
+      ctx.rotate(m.origin.yaw-robot.yaw);
+      ctx.moveTo(11,0);ctx.lineTo(-6,6.5);ctx.lineTo(-3,0);ctx.lineTo(-6,-6.5);ctx.closePath();
+    } else ctx.arc(0,0,6,0,2*Math.PI);
+    ctx.fill();ctx.stroke();ctx.restore();
+  }
+  ctx.restore();
+}
+async function request(url) {
+  const response=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(3500)});
+  return response;
+}
+async function refresh(){
+  const start=performance.now();
+  try {
+    const response=await request("/state.json");
+    let snapshot;
+    if (response.status===404 || response.status===501) {
+      const fallback=await request("/events.json");
+      if(!fallback.ok) throw Error("Event request failed");
+      snapshot={map:null,robot:null,path:[],observations:[],health:{},events:await fallback.json()};
+    } else {
+      if(!response.ok) throw Error("State request failed");
+      snapshot=await response.json();
+    }
+    latest={...snapshot,path:snapshot.path||[],observations:snapshot.observations||[],events:snapshot.events||[]};
+    connection.textContent="Local dashboard connected";
+    connection.dataset.error="false";
+    renderEvents(latest.events);
+    renderHealth(latest.health||{},true);
+    draw();
+  } catch (_) {
+    connection.textContent="Dashboard disconnected · showing last received data";
+    connection.dataset.error="true";
+    renderHealth({},false);
+  } finally {setTimeout(refresh,Math.max(0,250-(performance.now()-start)));}
+}
+kind.onchange=alerts.onchange=()=>renderEvents(latest.events);
+new ResizeObserver(draw).observe(canvas);
+refresh();
+</script>
+</html>
+

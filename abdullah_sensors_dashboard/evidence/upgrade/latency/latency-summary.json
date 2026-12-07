@@ -1,0 +1,88 @@
+{
+  "method": "Actual synthetic input generation/classification start (same host, ROS 2 Jazzy) to independently observed Chromium DOM row with exact event UUID",
+  "poll_cadence_ms": 250,
+  "browser": "Chrome Headless Shell 142.0.7444.175",
+  "assertions_passed": true,
+  "mobile_dimensions": {
+    "windowCss": 420,
+    "documentCss": 420,
+    "mobileBodyFits": true
+  },
+  "clock_best": {
+    "delta_ms": -0.080810546875,
+    "roundtrip_ms": 0.744384765625
+  },
+  "browser_errors": [],
+  "measurements": {
+    "thermal": {
+      "all_input_to_dom_ms": {
+        "n": 53,
+        "min": 44.950927734375,
+        "median": 57.3515625,
+        "p95_nearest_rank": 68.805419921875,
+        "max": 80.517578125
+      },
+      "all_input_to_double_raf_ms": {
+        "n": 53,
+        "min": 54.950927734375,
+        "median": 60.86279296875,
+        "p95_nearest_rank": 76.443115234375,
+        "max": 108.556396484375
+      },
+      "hazard_input_to_dom_ms": {
+        "n": 53,
+        "min": 44.950927734375,
+        "median": 57.3515625,
+        "p95_nearest_rank": 68.805419921875,
+        "max": 80.517578125
+      },
+      "hazard_input_to_double_raf_ms": {
+        "n": 53,
+        "min": 54.950927734375,
+        "median": 60.86279296875,
+        "p95_nearest_rank": 76.443115234375,
+        "max": 108.556396484375
+      },
+      "first_high_to_hazard_dom_ms": {
+        "n": 0
+      }
+    },
+    "gas": {
+      "all_input_to_dom_ms": {
+        "n": 10,
+        "min": 95.5205078125,
+        "median": 107.0347900390625,
+        "p95_nearest_rank": 116.80322265625,
+        "max": 116.80322265625
+      },
+      "all_input_to_double_raf_ms": {
+        "n": 10,
+        "min": 105.0205078125,
+        "median": 110.28466796875,
+        "p95_nearest_rank": 125.603271484375,
+        "max": 125.603271484375
+      },
+      "hazard_input_to_dom_ms": {
+        "n": 3,
+        "min": 95.92626953125,
+        "median": 107.044189453125,
+        "p95_nearest_rank": 116.80322265625,
+        "max": 116.80322265625
+      },
+      "hazard_input_to_double_raf_ms": {
+        "n": 3,
+        "min": 106.326416015625,
+        "median": 110.64404296875,
+        "p95_nearest_rank": 125.603271484375,
+        "max": 125.603271484375
+      },
+      "first_high_to_hazard_dom_ms": {
+        "n": 3,
+        "min": 595.8203125,
+        "median": 607.325439453125,
+        "p95_nearest_rank": 616.8095703125,
+        "max": 616.8095703125
+      }
+    }
+  }
+}

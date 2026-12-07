@@ -1,0 +1,1650 @@
+[
+  {
+    "received_at": "2026-12-07T15:32:19.587+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": null,
+      "event_id": "e5696c8f-712a-44bd-b627-159b14371c5a",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.18/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:19.585+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:19.632+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "31f81bdf-76c4-4c4b-8ea2-ff0eb6d7afe4",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:19.629+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:20.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "22cebd76-930f-490f-92dc-30b44b921233",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:20.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:20.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "37912cce-1c2f-4810-96aa-02ecbe912539",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:20.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:21.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "4f21670f-8b2d-4b0c-8efd-9abebccee77c",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:21.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:21.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "604434b5-4a7a-41d8-84c9-b13a21801b64",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:21.628+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:22.088+00:00",
+    "event": {
+      "decision": "MOVE_CLOSER",
+      "distance_m": null,
+      "event_id": "de3fa1ad-e72f-4029-bea2-6aa43cc1c54b",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0308806962991217,
+        "y": 1.256130669149399,
+        "yaw": 1.579434965568187
+      },
+      "schema_version": "0.1",
+      "severity": "check",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:22.086+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:22.130+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "3f123dc4-79f1-494e-8968-fa148b0bd3cf",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:22.130+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:22.585+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": null,
+      "event_id": "e2c230db-c0df-4050-9b80-b90533658c7d",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0283606904604237,
+        "y": 1.3393096627353058,
+        "yaw": 1.6201470204063455
+      },
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:22.585+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:22.627+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "4889d27d-372d-42cd-a109-4e6c986bdc54",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:22.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:23.128+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "37ca3b2c-0682-4776-9b90-050c408b3f4a",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:23.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:23.628+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "d00497d3-ac73-4af2-9d3a-c9cd2193480e",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:23.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:24.133+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "586831b5-a4d7-4daf-a37a-aaa860d1eb75",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:24.130+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:24.628+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "a5c82ccb-3347-4dd2-9998-2b8e21907efb",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:24.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:25.086+00:00",
+    "event": {
+      "decision": "NO_READING",
+      "distance_m": null,
+      "event_id": "ee857e68-4f31-451c-8443-6d5a4a03dd66",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "No valid synthetic gas signal",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0026911474581108,
+        "y": 1.6562148102046454,
+        "yaw": 1.6162964893155658
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:25.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:25.129+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "7707649b-e4df-41ce-ae03-e5c6b9217fa5",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:25.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:25.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "8bd50714-4a54-4f89-aee3-0742f51d7073",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:25.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:26.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "757544c9-a522-4538-8b95-45447f16d67c",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:26.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:26.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "483948c9-a3a8-4ed2-aacf-f9c7f9be05de",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:26.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:27.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "0c5b3efe-127b-4955-b8f2-caa7f40ada95",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:27.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:27.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "6af64a47-a121-4b46-825e-c13eec8d197f",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:27.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:28.085+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": null,
+      "event_id": "f1184a51-d0a2-4be3-9e48-fe0e59369b26",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.15/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 0.9980759446486672,
+        "y": 2.1393566566398343,
+        "yaw": 1.5670661754915125
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:28.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:28.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "28c4fa8b-4130-4f67-ad12-8bcaa4278333",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:28.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:28.629+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "c53cf41d-1803-48c0-a49b-b6c0e1eb40b0",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:28.629+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:29.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "0ba589b1-7dba-4053-b654-7c318baffeba",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:29.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:29.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "888f5e9d-76f8-46ce-aa5c-0cfc984dbe45",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:29.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:30.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "4fe47143-d040-4e20-8534-9ecf2f8725b7",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:30.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:30.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "4462bd0d-91e2-44f6-8311-eb7c6af6ec03",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:30.626+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:31.129+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "da9344fe-9e8b-4691-b619-f7b82e867853",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:31.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:31.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "39883737-4657-4a84-a1dc-81987e8f572b",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:31.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:32.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "a1962828-7cb5-4540-9131-0243dddbb3bc",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:32.126+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:32.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "663826b0-6009-43bf-8763-a0aaac18b19f",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:32.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:33.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "51c24ac5-9c2b-4b9a-89a2-bca0dbb1c721",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:33.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:33.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "d8b13b83-9d32-4dcc-8bea-d1b83a4802c3",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:33.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:34.085+00:00",
+    "event": {
+      "decision": "MOVE_CLOSER",
+      "distance_m": null,
+      "event_id": "107b504b-b562-462a-9881-212c6b025993",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0019083235949788,
+        "y": 3.0198139648841704,
+        "yaw": 1.5703019240348375
+      },
+      "schema_version": "0.1",
+      "severity": "check",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:34.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:34.127+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "a598f9ef-1b17-447e-9d61-3c6f90d10e84",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:34.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:34.585+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": null,
+      "event_id": "457325b4-5574-4ff5-a9e1-01c25ddb5008",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0019333555326784,
+        "y": 3.099812282137398,
+        "yaw": 1.5706331996501448
+      },
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:34.585+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:34.628+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "16980303-145b-4f03-9017-253053fe5afc",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:34.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:35.128+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "1b780f77-6431-48ab-9b95-2e95400341fa",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:35.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:35.627+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "7322e8fb-4ec3-436f-a0a1-34512c4ee08e",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:35.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:36.128+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "6e17fd44-35b3-42c2-b9f1-b2ae65cb7de6",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:36.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:36.627+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "b41ee5d4-3ca8-420f-8c4c-77210908c5ca",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:36.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:37.085+00:00",
+    "event": {
+      "decision": "NO_READING",
+      "distance_m": null,
+      "event_id": "018bda30-1ed4-4b09-b69c-e577f7622ffa",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "No valid synthetic gas signal",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.0018817345672137,
+        "y": 3.4998155187643323,
+        "yaw": 1.5710472718387714
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:37.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:37.129+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "540c1d62-631f-4e05-9e86-92a9afdc2275",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:37.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:37.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "7b653f3f-3ccc-497b-8269-9f34d0cec7a3",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:37.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:38.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "cb1f83cf-9112-40a1-8de9-666b53dcd4a8",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:38.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:38.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "69a3a2ad-ae64-4c7d-9cb0-d17fef735a66",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:38.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:39.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "1aabb9e3-06ac-45f5-98b5-71cefcb34859",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:39.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:39.631+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "a1aeab70-771f-46ac-846e-abdc2a0e1901",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:39.631+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:40.085+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": null,
+      "event_id": "63de4201-dd85-4d23-80ce-f5ebee7c6d02",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.15/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.001751022230163,
+        "y": 3.9798004328964414,
+        "yaw": 1.571077259173011
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:40.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:40.130+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "c5cf5f4b-23ce-49c5-aa1b-5c5282255669",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:40.129+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:40.629+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "e449cf78-c0b2-4b08-ba22-290df73608c2",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:40.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:41.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "d0ac1e65-0f51-4d8d-8a35-b43585c440d3",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:41.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:41.629+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "8a9bbb63-cf2e-4a44-8f67-9075e173ab33",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:41.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:42.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "091d1fb8-668e-412a-94f5-3302f2bc914e",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:42.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:42.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "5c055f88-5b80-4e16-8004-9f095d2ecff8",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:42.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:43.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "ac0fd9f3-bb14-424e-ae64-3946fc7cf430",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:43.126+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:43.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "eb24cdfa-79f7-4f92-a8eb-6a18b54042ff",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:43.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:44.127+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "a214f804-db25-4bc6-83cb-453eb31efb8e",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:44.126+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:44.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "68af2947-b59a-4ec7-b277-e6d71fb12613",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:44.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:45.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "5e8024a4-df44-406b-ae90-d053bab02c0b",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:45.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:45.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "cfd6ec7f-9527-42ee-afb4-366d0c061721",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:45.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:46.085+00:00",
+    "event": {
+      "decision": "MOVE_CLOSER",
+      "distance_m": null,
+      "event_id": "187310e7-4f11-4c72-8703-56cf3f1d59da",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.4175805067279283,
+        "y": 4.230033373805557,
+        "yaw": 0.03629851055680804
+      },
+      "schema_version": "0.1",
+      "severity": "check",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:46.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:46.127+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "275b430a-203c-42b3-9b80-62e5f2a1456b",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:46.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:46.586+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": null,
+      "event_id": "8c1891e8-2403-4f70-97a0-6d29ae278d6a",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.82/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.497527556308752,
+        "y": 4.232576650531655,
+        "yaw": 0.02807760452437049
+      },
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:46.585+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:46.630+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "af369b9c-13eb-455a-8aad-0f26a5433a62",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:46.629+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:47.127+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "3949245a-a588-4981-a84f-cb55f95913b9",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:47.126+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:47.632+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "50e8f29c-08bb-4925-9ee8-ef0962f09d85",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:47.630+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:48.128+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "b4a25977-acdb-413d-a2c0-a8b5f913e77c",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:48.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:48.628+00:00",
+    "event": {
+      "decision": "HAZARD",
+      "distance_m": 1.0,
+      "event_id": "b8d496c9-9242-4c8a-8d20-d331a0c76b8c",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 95.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.74,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "standard",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:48.628+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:49.085+00:00",
+    "event": {
+      "decision": "NO_READING",
+      "distance_m": null,
+      "event_id": "06bdbf3c-7978-42fd-b51c-2bea38839186",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "No valid synthetic gas signal",
+      "probability": null,
+      "robot_pose": {
+        "x": 1.8974424789957232,
+        "y": 4.250851630464745,
+        "yaw": 0.017537911090488734
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:49.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:49.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "1ba8d582-5ef8-4e79-8ea6-cf73ff506da1",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:49.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:49.628+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "3539ecaf-ea18-43ff-a99f-f89345843d8f",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:49.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:50.128+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "437ce0c7-7156-4cab-95f5-18f7e517d7a4",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:50.127+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:50.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "bf6542e7-f02b-4fda-875a-e2a7f2d826e4",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:50.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:51.129+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "466f4bc7-3672-41a4-b13e-fa3a092d9f6d",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:51.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:51.627+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "c579beb8-eacd-4e0f-875c-794688f7ab3a",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 42.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.081,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:51.627+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:52.085+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": null,
+      "event_id": "6ea381d2-b383-4e45-8679-b62ddce5bed0",
+      "frame_id": "map",
+      "kind": "gas",
+      "max_temp_c": null,
+      "model": null,
+      "note": "Synthetic gas index 0.15/1.00; demo threshold, not ppm",
+      "probability": null,
+      "robot_pose": {
+        "x": 2.366466179894692,
+        "y": 4.260135369036893,
+        "yaw": 0.01665266520985856
+      },
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "abdullah_gas_demo",
+      "timestamp": "2026-12-07T15:32:52.085+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:52.129+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "67e32a84-bf6f-4197-984b-79e6ff48bfc6",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:52.128+00:00"
+    }
+  },
+  {
+    "received_at": "2026-12-07T15:32:52.629+00:00",
+    "event": {
+      "decision": "SAFE",
+      "distance_m": 1.0,
+      "event_id": "a024cad4-d176-4f2a-8b3c-1d1016ccd01c",
+      "frame_id": "map",
+      "kind": "thermal",
+      "max_temp_c": 31.0,
+      "model": "forest_v3",
+      "note": "SIMULATED heat",
+      "probability": 0.07,
+      "robot_pose": null,
+      "schema_version": "0.1",
+      "severity": "none",
+      "simulated": true,
+      "source": "thermal_ai",
+      "timestamp": "2026-12-07T15:32:52.628+00:00"
+    }
+  }
+]
