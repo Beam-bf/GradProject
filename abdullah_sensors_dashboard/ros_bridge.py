@@ -2,6 +2,7 @@
 import argparse
 from array import array
 import json
+import math
 from pathlib import Path
 import sys
 import threading
@@ -38,14 +39,21 @@ class Bridge(Node):
             self.get_logger().warning("Ignored malformed hazard event", throttle_duration_sec=5.0)
 
     def pose_at_observation(self):
-        import math
         try:
             t = self.tf.lookup_transform("map", "base_link", rclpy.time.Time()).transform
         except tf2_ros.TransformException:
             return None
+        x, y = t.translation.x, t.translation.y
         q = t.rotation
-        yaw = math.atan2(2 * (q.w*q.z + q.x*q.y), 1 - 2 * (q.y*q.y + q.z*q.z))
-        return {"x": t.translation.x, "y": t.translation.y, "yaw": yaw}
+        components = (q.x, q.y, q.z, q.w)
+        if not all(math.isfinite(v) for v in (x, y, t.translation.z, *components)):
+            return None
+        norm = math.hypot(*components)
+        if not math.isfinite(norm) or norm < 1e-6:
+            return None
+        qx, qy, qz, qw = (v / norm for v in components)
+        yaw = math.atan2(2 * (qw*qz + qx*qy), 1 - 2 * (qy*qy + qz*qz))
+        return {"x": x, "y": y, "yaw": yaw}
 
     def sample(self):
         self.tick += 1

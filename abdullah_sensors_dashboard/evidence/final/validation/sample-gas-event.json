@@ -1,0 +1,21 @@
+{
+  "decision": "NO_READING",
+  "distance_m": null,
+  "event_id": "0f13b00a-00a8-4493-9910-21c5a9eafde6",
+  "frame_id": "map",
+  "kind": "gas",
+  "max_temp_c": null,
+  "model": null,
+  "note": "No valid synthetic gas signal",
+  "probability": null,
+  "robot_pose": {
+    "x": 1.25,
+    "y": -0.75,
+    "yaw": 0.0
+  },
+  "schema_version": "0.1",
+  "severity": "none",
+  "simulated": true,
+  "source": "abdullah_gas_demo",
+  "timestamp": "2026-12-07T15:35:18.923+00:00"
+}

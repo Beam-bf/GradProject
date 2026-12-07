@@ -1,0 +1,3 @@
+nan bridge alive after 5s
+[ERROR] [1796657620.385114411] []: TF_NAN_INPUT: Ignoring transform for child_frame_id "base_link" from authority "default_authority" because of a nan value in the transform (nan 0.000000 0.000000) (0.000000 0.000000 0.000000 1.000000)
+inf bridge alive after 5s

@@ -55,3 +55,7 @@ bash abdullah_sensors_dashboard/smoke_ros.sh
 ```
 
 The smoke test starts the detector and dashboard in an isolated local ROS domain, verifies both sensor types at the HTTP endpoint and writes a JSON result and logs. This does not verify robot movement, Gazebo rendering, Nav2 or physical sensors.
+
+## Final report and handoff
+
+See the [final handoff](evidence/final/TEAM-HANDOFF.md) for the report section, dashboard screenshots, validation logs, and the fallback inspection mission runbook. Source ROS 2 Jazzy before running the unit suite if you want to include the three ROS-specific pose checks.

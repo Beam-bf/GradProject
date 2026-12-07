@@ -1,0 +1,18 @@
+{
+  "api_rows": 15,
+  "sqlite_integrity": "ok",
+  "api_rows_match_sqlite": true,
+  "sqlite_rows_at_check": 15,
+  "missing_tf_pose_null": true,
+  "mapped_pose_fixture": {
+    "x": 1.25,
+    "y": -0.75,
+    "yaw": 0.0,
+    "frame": "map"
+  },
+  "event_and_receipt_timestamps_utc": true,
+  "event_to_database_seconds_min": 0.0,
+  "event_to_database_seconds_max": 0.003,
+  "injected_invalid_pose_rejected": true,
+  "invalid_pose_id": "e51830b3-a204-4b50-b4df-62a31ebd0f9e"
+}

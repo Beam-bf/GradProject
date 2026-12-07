@@ -1,0 +1,15 @@
+{
+  "event_count": 16,
+  "gas_states": [
+    "HAZARD",
+    "MOVE_CLOSER",
+    "NO_READING",
+    "SAFE"
+  ],
+  "thermal_states": [
+    "HAZARD",
+    "SAFE"
+  ],
+  "all_simulated": true,
+  "max_event_to_database_seconds": 0.005
+}
