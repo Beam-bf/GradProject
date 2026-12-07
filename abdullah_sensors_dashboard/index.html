@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HazardScout · GP1 event dashboard</title>
+<style>
+:root{color-scheme:dark;background:#10161f;color:#edf4ff;font:16px system-ui}
+body{max-width:76rem;margin:auto;padding:2rem 1rem}h1{margin-bottom:.35rem}
+p{color:#b8c9dc}.tag{display:inline-block;background:#573721;color:#ffe3ab;padding:.25rem .55rem;border-radius:.4rem}
+label{display:inline-block;padding:.4rem 1rem .5rem 0}select{padding:.3rem}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.7rem;border-bottom:1px solid #344255;white-space:nowrap}
+td:last-child{white-space:normal;min-width:12rem}.HAZARD{color:#ff978c}.MOVE_CLOSER{color:#ffd180}
+.SAFE{color:#9de3bb}#status{min-height:1.5em}
+</style>
+<h1>HazardScout</h1>
+<span class="tag">GP1 simulation · not a safety alarm</span>
+<p>Event times are UTC. A reported pose is the robot’s position, not the hazard location.</p>
+<label>Sensor <select id="kind"><option value="">All</option><option>thermal</option><option>gas</option><option>combined</option></select></label>
+<label><input type="checkbox" id="alerts"> Only hazard and check events</label>
+<p id="status" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Event time</th><th>Sensor</th><th>Decision</th><th>Data</th><th>Robot pose (m)</th><th>Source</th><th>Details</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const kind = document.querySelector("#kind"), alerts = document.querySelector("#alerts");
+const rows = document.querySelector("#rows"), status = document.querySelector("#status");
+let entries = [];
+function render(){
+  const visible = entries.filter(({event:e}) => (!kind.value || e.kind === kind.value)
+    && (!alerts.checked || ["HAZARD","MOVE_CLOSER"].includes(e.decision)));
+  rows.replaceChildren();
+  for (const {event:e} of visible){
+    const tr = rows.insertRow();
+    const pose = e.robot_pose;
+    const fields = [e.timestamp, e.kind, e.decision, e.simulated ? "SIMULATED" : "Not marked simulated",
+      pose ? `${pose.x.toFixed(2)}, ${pose.y.toFixed(2)} (${e.frame_id})` : "Unavailable",
+      e.source, [typeof e.max_temp_c === "number" ? `${e.max_temp_c.toFixed(1)} °C` : "",e.note].filter(Boolean).join(" · ")];
+    fields.forEach((value,i) => { const td = tr.insertCell(); td.textContent = value; if(i===2) td.className=e.decision; });
+  }
+  status.textContent = entries.length ? `${visible.length} shown · ${entries.length} recent events` : "Waiting for events…";
+}
+async function refresh(){
+  try { const r = await fetch("/events.json", {cache:"no-store"}); if(!r.ok) throw Error(); entries=await r.json(); render(); }
+  catch { status.textContent="Dashboard disconnected. Retrying…"; }
+  setTimeout(refresh,1000);
+}
+kind.onchange=render; alerts.onchange=render; refresh();
+</script>
+</html>
