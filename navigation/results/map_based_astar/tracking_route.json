@@ -1,0 +1,24 @@
+{
+    "frame_id": "map",
+    "original_grid_points": 133,
+    "tracking_waypoints": [
+        [
+            1.0,
+            1.0
+        ],
+        [
+            3.072,
+            0.41100000000000003
+        ],
+        [
+            4.522,
+            0.461
+        ],
+        [
+            4.5,
+            2.9
+        ]
+    ],
+    "planned_distance_m": 6.044051327057834,
+    "inflated_map_segment_check": "PASS"
+}

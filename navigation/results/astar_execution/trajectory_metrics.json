@@ -1,0 +1,9 @@
+{
+    "trajectory_samples": 3176,
+    "planned_distance_m": 6.044051327057833,
+    "executed_distance_m": 6.0000691489006925,
+    "mean_path_deviation_m": 0.005745203986794567,
+    "max_path_deviation_m": 0.019279579101838352,
+    "rmse_path_deviation_m": 0.008498113432265428,
+    "final_goal_error_m": 0.02527975690284336
+}
