@@ -46,3 +46,28 @@ The current implementation uses a lightweight 2D simulation rather than a Gazebo
 - Connect robot position and mission progress to the HazardScout dashboard.
 - Conduct additional navigation performance tests.
 
+## Integrated Simulation — December 7, 2026
+
+The navigation subsystem was successfully integrated with Kidus's HazardScout fallback robot simulator using ROS 2 Jazzy, SLAM Toolbox and RViz.
+
+### Experimental Results
+
+| Metric | Preliminary Simulation | Integrated Simulation |
+|---|---:|---:|
+| Waypoints reached | 4/4 | 4/4 |
+| Waypoint completion | 100% | 100% |
+| Mission duration | 34.2 s | 35.9 s |
+| Mean waypoint error | 0.0765 m | 0.078 m |
+
+### Evidence
+
+- `results/preliminary/` — Initial SLAM maps and navigation experiment.
+- `results/integrated/` — Integrated SLAM map, mission CSV and execution log.
+
+Three supplementary video demonstrations were also recorded, covering interactive LiDAR, occupancy-grid reconstruction and integrated autonomous navigation.
+
+### Limitations
+
+The integrated experiment uses a lightweight planar robot surrogate with idealised odometry. It demonstrates functional software integration but does not establish physical JetHexa performance, Gazebo physics validation, independent localisation accuracy or automatic obstacle replanning.
+
+Physical validation and further navigation improvements are planned for GP2.
