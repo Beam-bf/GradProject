@@ -1,0 +1,90 @@
+name: HazardScout V2 live validation
+on:
+  push:
+    branches: [kidus-hazardscout-v2-validation]
+    paths:
+      - .github/workflows/hazardscout-v2-live.yml
+      - hazardscout-v2-source.patch
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [fallback, gazebo, disturbances]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Materialize pinned simulator and V2 changes
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags --depth=1 https://github.com/KidusEyob20/GradProject.git 30651ef7ca394ed55207578984df47618bb79539
+          git checkout FETCH_HEAD -- robot_simulation
+          git apply --check --exclude='.github/*' hazardscout-v2-source.patch
+          git apply --exclude='.github/*' hazardscout-v2-source.patch
+          mkdir -p evidence
+          git rev-parse HEAD FETCH_HEAD > evidence/revisions.txt
+          sha256sum hazardscout-v2-source.patch >> evidence/revisions.txt
+      - name: Install ROS and mapping dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-colcon-common-extensions ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server
+          if [[ "${{ matrix.mode }}" == gazebo ]]; then
+            apt-get install -y ros-jazzy-ros-gz libegl-mesa0 libgl1-mesa-dri
+          fi
+      - name: Build and test
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          EGL_PLATFORM: surfaceless
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths robot_simulation --packages-select hazardscout_sim
+          source install/setup.bash
+          export PYTHONPATH="$PWD/robot_simulation:${PYTHONPATH:-}"
+          case "${{ matrix.mode }}" in
+            fallback)
+              failures=0
+              python3 robot_simulation/tests/test_safety_experiments.py --output evidence/offline-safety || failures=1
+              python3 robot_simulation/tests/test_map_metrics.py || failures=1
+              python3 navigation/ros2_simulation/test_waypoint_navigation_v2.py || failures=1
+              python3 robot_simulation/tests/navigation_v2_replay.py --output evidence/offline-v2 || failures=1
+              ROS_DOMAIN_ID=81 bash robot_simulation/tests/experimental_validation.bash safety evidence/live-safety || failures=1
+              ROS_DOMAIN_ID=84 bash robot_simulation/tests/experimental_validation.bash navigation evidence/live-v2 || failures=1
+              ROS_DOMAIN_ID=88 bash robot_simulation/tests/experimental_validation.bash mapping evidence/mapping fallback || failures=1
+              exit "$failures"
+              ;;
+            gazebo)
+              ROS_DOMAIN_ID=89 bash robot_simulation/tests/experimental_validation.bash mapping evidence/mapping gazebo
+              ;;
+            disturbances)
+              ROS_DOMAIN_ID=90 HAZARDSCOUT_SEED=0 bash robot_simulation/tests/experimental_validation.bash disturbances evidence/disturbances-seed-0
+              ;;
+          esac
+      - name: Publish numeric summaries
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import csv, json
+          from pathlib import Path
+          for file in sorted(Path('evidence').rglob('*')):
+              if file.name in ('map_metrics.json', 'moving_obstacle.json', 'watchdog.json', 'scan_diagnostics.json'):
+                  data = json.loads(file.read_text())
+                  data.pop('scans', None)
+                  print(file, json.dumps(data), sep=' ')
+              elif file.name == 'mission.csv':
+                  rows = list(csv.DictReader(file.open()))
+                  print(file, len(rows), [row['status'] for row in rows])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hazardscout-v2-${{ matrix.mode }}
+          path: evidence/
