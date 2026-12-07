@@ -1,0 +1,1813 @@
+From 75d9b5e4fb974478dde5cf19533f0607d7a3c7d7 Mon Sep 17 00:00:00 2001
+From: HazardScout local validation <hazardscout-local@example.invalid>
+Date: Tue, 8 Dec 2026 00:02:45 +0400
+Subject: [PATCH 1/2] Add HazardScout V2 compatibility and simulator
+ experiments
+
+---
+ .github/workflows/hazardscout-gp1.yml         |  48 +++++-
+ robot_simulation/README.md                    |   4 +
+ robot_simulation/evidence/V2_EXPERIMENTS.md   |  74 +++++++++
+ .../hazardscout_sim/experiments.py            |  58 +++++++
+ robot_simulation/hazardscout_sim/ros_node.py  |  66 ++++++--
+ robot_simulation/launch/simulation.launch.py  |  23 ++-
+ .../tests/experimental_validation.bash        | 144 ++++++++++++++++
+ robot_simulation/tests/live_safety.py         |  79 +++++++++
+ robot_simulation/tests/map_metrics.py         |  73 ++++++++
+ robot_simulation/tests/mapping_probe.py       | 148 +++++++++++++++++
+ .../tests/navigation_v2_replay.py             | 103 ++++++++++++
+ robot_simulation/tests/safety_metrics.py      |  86 ++++++++++
+ robot_simulation/tests/test_map_metrics.py    |  31 ++++
+ .../tests/test_safety_experiments.py          | 157 ++++++++++++++++++
+ 14 files changed, 1078 insertions(+), 16 deletions(-)
+ create mode 100644 robot_simulation/evidence/V2_EXPERIMENTS.md
+ create mode 100644 robot_simulation/hazardscout_sim/experiments.py
+ create mode 100644 robot_simulation/tests/experimental_validation.bash
+ create mode 100644 robot_simulation/tests/live_safety.py
+ create mode 100644 robot_simulation/tests/map_metrics.py
+ create mode 100644 robot_simulation/tests/mapping_probe.py
+ create mode 100644 robot_simulation/tests/navigation_v2_replay.py
+ create mode 100644 robot_simulation/tests/safety_metrics.py
+ create mode 100644 robot_simulation/tests/test_map_metrics.py
+ create mode 100644 robot_simulation/tests/test_safety_experiments.py
+
+diff --git a/.github/workflows/hazardscout-gp1.yml b/.github/workflows/hazardscout-gp1.yml
+index 21bc73b..0ea4057 100644
+--- a/.github/workflows/hazardscout-gp1.yml
++++ b/.github/workflows/hazardscout-gp1.yml
+@@ -2,7 +2,7 @@ name: HazardScout GP1 live ROS validation
+ 
+ on:
+   push:
+-    branches: [kidus-hazardscout-simulation]
++    branches: [kidus-hazardscout-simulation, kidus-hazardscout-v2-validation]
+     paths:
+       - .github/workflows/hazardscout-gp1.yml
+       - robot_simulation/**
+@@ -50,3 +50,49 @@ jobs:
+         with:
+           name: hazardscout-gp1-${{ matrix.backend }}
+           path: evidence/
++  v2_experiments:
++    if: github.ref_name == 'kidus-hazardscout-v2-validation'
++    strategy:
++      fail-fast: false
++      matrix:
++        suite: [fallback, gazebo]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 20
++    container: ros:jazzy-ros-base
++    defaults:
++      run:
++        shell: bash
++    steps:
++      - uses: actions/checkout@v4
++      - name: Install simulation and mapping dependencies
++        run: |
++          apt-get update
++          apt-get install -y python3-colcon-common-extensions ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server
++          if [[ "${{ matrix.suite }}" == gazebo ]]; then
++            apt-get install -y ros-jazzy-ros-gz libegl-mesa0 libgl1-mesa-dri
++          fi
++      - name: Run simulator experiments
++        env:
++          LIBGL_ALWAYS_SOFTWARE: "1"
++          EGL_PLATFORM: surfaceless
++          PYTHONDONTWRITEBYTECODE: "1"
++        run: |
++          source /opt/ros/jazzy/setup.bash
++          colcon build --base-paths robot_simulation --packages-select hazardscout_sim
++          source install/setup.bash
++          export PYTHONPATH="$PWD/robot_simulation:$PYTHONPATH"
++          if [[ "${{ matrix.suite }}" == fallback ]]; then
++            python3 robot_simulation/tests/test_safety_experiments.py --output evidence/offline-safety
++            python3 robot_simulation/tests/test_map_metrics.py
++            python3 navigation/ros2_simulation/test_waypoint_navigation_v2.py
++            python3 robot_simulation/tests/navigation_v2_replay.py --output evidence/offline-v2
++            bash robot_simulation/tests/experimental_validation.bash safety evidence/live-safety
++            bash robot_simulation/tests/experimental_validation.bash navigation evidence/live-v2
++          fi
++          bash robot_simulation/tests/experimental_validation.bash mapping evidence/mapping "${{ matrix.suite }}"
++      - name: Upload experimental evidence
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: hazardscout-v2-${{ matrix.suite }}
++          path: evidence/
+diff --git a/robot_simulation/README.md b/robot_simulation/README.md
+index c03ed72..9c11652 100644
+--- a/robot_simulation/README.md
++++ b/robot_simulation/README.md
+@@ -133,3 +133,7 @@ PYTHONPATH=robot_simulation python3 robot_simulation/tests/offline_replay.py \
+ ```
+ 
+ See [evidence/results.md](evidence/results.md) for the live hosted run and baseline offline results. The offline harness exercises the original waypoint controller with scripted message delivery and a deterministic clock. The hosted fallback run also verified live ROS topics, TF, motion and watchdog stops, the blocked mission, and a fresh SLAM occupancy map. For the presentation, record the live RViz map and mission on the target laptop.
++
++## Navigation V2 and safety experiments
++
++See [the V2 runbook](evidence/V2_EXPERIMENTS.md) for the separate branch, the obstacle-during-motion and watchdog protocols, paired Gazebo diagnostics, and the seeded fallback ROS disturbance settings. See [the V2 evidence record](evidence/v2-validation/RESULTS.md) for executed results and pending live work.
+diff --git a/robot_simulation/evidence/V2_EXPERIMENTS.md b/robot_simulation/evidence/V2_EXPERIMENTS.md
+new file mode 100644
+index 0000000..f950cf2
+--- /dev/null
++++ b/robot_simulation/evidence/V2_EXPERIMENTS.md
+@@ -0,0 +1,74 @@
++# HazardScout V2 validation
++
++## Revisions and branch setup
++
++The preserved simulator source is [`30651ef7ca394ed55207578984df47618bb79539`](https://github.com/KidusEyob20/GradProject/commit/30651ef7ca394ed55207578984df47618bb79539). The earlier GP1 handoff cites `d1d71ec`. The latest simulator branch also carries the offline direct-grid disturbance study. The navigation reference is [`fc9d0d883a31ef3189ec4aacc0a9a9b75bf8a919`](https://github.com/Beam-bf/GradProject/commit/fc9d0d883a31ef3189ec4aacc0a9a9b75bf8a919) from `beamlak-navigation-v2`. The GitHub comparisons show separate changed paths since common ancestor `417796e4968abdc67c5c55df110afcfc5ccc3071`. This change modifies only the simulator and its CI workflow. The local review branch contains a reconstruction of the simulator files and the unmodified navigation inputs required by these tests.
++
++To apply the exported patch in a full checkout, fetch both histories, start a new branch at the pinned simulator commit, and merge the pinned V2 commit on that branch before applying the patch.
++
++```bash
++git fetch origin kidus-hazardscout-simulation
++git fetch https://github.com/Beam-bf/GradProject.git beamlak-navigation-v2
++git switch -c kidus-hazardscout-v2-validation 30651ef7ca394ed55207578984df47618bb79539
++git merge --no-edit fc9d0d883a31ef3189ec4aacc0a9a9b75bf8a919
++git am /path/to/HazardScout_V2_Validation.patch
++git diff --stat 30651ef7ca394ed55207578984df47618bb79539...HEAD
++```
++
++## ROS 2 Jazzy build and tests
++
++Use Ubuntu 24.04 and follow the package README for Jazzy, SLAM Toolbox, Nav2 Map Server and optional Harmonic dependencies. Run the following commands from the repository root. The runner launches fresh isolated ROS domains and Gazebo partitions. Use an empty output directory and allow several minutes for the three navigation routes or disturbance profiles. For Gazebo headless on the CI image, the workflow sets software rendering through Mesa.
++
++```bash
++source /opt/ros/jazzy/setup.bash
++colcon build --base-paths robot_simulation --packages-select hazardscout_sim
++source install/setup.bash
++export PYTHONPATH="$PWD/robot_simulation:${PYTHONPATH:-}"
++
++python3 robot_simulation/tests/test_safety_experiments.py --output evidence/offline-safety
++python3 robot_simulation/tests/test_map_metrics.py
++python3 navigation/ros2_simulation/test_waypoint_navigation_v2.py
++python3 robot_simulation/tests/navigation_v2_replay.py --output evidence/offline-v2
++
++ROS_DOMAIN_ID=81 bash robot_simulation/tests/experimental_validation.bash safety evidence/live-safety
++ROS_DOMAIN_ID=84 bash robot_simulation/tests/experimental_validation.bash navigation evidence/live-v2
++ROS_DOMAIN_ID=88 bash robot_simulation/tests/experimental_validation.bash mapping evidence/paired-fallback fallback
++ROS_DOMAIN_ID=89 LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
++  bash robot_simulation/tests/experimental_validation.bash mapping evidence/paired-gazebo gazebo
++ROS_DOMAIN_ID=90 HAZARDSCOUT_SEED=0 \
++  bash robot_simulation/tests/experimental_validation.bash disturbances evidence/disturbances-seed-0
++```
++
++The navigation suite checks four V2 goals, eight coverage goals ending at base, and execution of the three tracking goals loaded from Beamlak’s committed A* route. A* uses the source controller’s nominal map-to-odom alignment assumption. Online planning, map alignment with a nonidentity transform, and re-planning from a new obstacle require separate validation.
++
++### Safety and performance measurements
++
++Both safety cases publish a direct 0.20 m/s command and use fallback ground truth. The moving-obstacle case inserts the rectangle `x=[1.56, 1.75], y=[0.74, 1.26]` only while driving, once the robot has traveled at least 0.16 m east from spawn. Scan acquisition retains its normal schedule. The command stream continues for at least 0.5 s after the first stop. The watchdog case sends no replacement command once the probe observes x ≥ 1.20 m, then checks the actual last command received by the simulator and the subsequent hold. A fresh simulator starts each case.
++
++- Event-to-stop distance starts at the insertion pose for the obstacle. The watchdog distance starts at the beginning of the fallback tick processing the last received command, with up to one tick of position quantization.
++- Minimum clearance is the minimum ground-truth 0.21 m circular footprint gap to any box, measured from the event through the stop hold. The stop must be caused by its expected guard, with no footprint collision.
++- The first zero-motion tick measures guard-to-rest travel in the ideal kinematic fallback. It has no braking inertia. Hardware and Gazebo stop distances need their own experiments.
++- The telemetry reports sample and scan rates and the median and maximum tick intervals. The offline run separately measures tick compute time on the local host and uses virtual clock values for simulated rate and response. Live Gazebo scan stamp time divided by monotonic arrival time estimates the simulation rate from the observer’s stream.
++
++### Gazebo mapping investigation
++
++The historical [Gazebo Actions job](https://github.com/KidusEyob20/GradProject/actions/runs/47356645259/job/145122837204) checked out `c1bb363b97b2d39db861f40edfd07dcccb7503d2` and exported a 115 × 163 map at 0.05 m/cell, about 5.75 × 8.15 m for the 5 × 5 m room. The GP1 handoff documents visible distortion. Grid extent includes unknown area and is an indicator only. The legacy logs and map dimensions do not isolate the cause.
++
++Source review identified specific tests. The Gazebo SDF renders the GPU lidar on the physical base link. ROS consumes 2D pose-derived odometry and publishes a fixed planar transform tree, so physical roll or pitch can change the scan plane without appearing in ROS odometry. The scan and odometry also come from separate timed streams at 10 and 30 Hz. The fallback stamps its pre-motion scan and post-step odometry in the same 20 ms tick, so a small residual is expected there too. Compare the two backends using the same four-goal mission and SLAM configuration. The probe records scan rates, estimated real-time factor, exact-stamp TF availability at arrival, and scan-to-SDF residuals with bracketed planar pose at rest and in motion. Early TF lookup failures are an arrival-order measure. Compare them with SLAM Toolbox queue/drop logs before attributing map artifacts to timing.
++
++The map score measures occupied-cell distance to the nearest nominal SDF surface and room coverage without aligning the map. The result includes global frame offset and map distortion. If a repeat Gazebo run shows large residuals, record the bridge streams and TF from the same ROS domain.
++
++```bash
++ros2 bag record /clock /cmd_vel /scan /odom /tf /tf_static /map \
++  /hazardscout/gz_scan /hazardscout/gz_odom /hazardscout/safe_cmd_vel
++```
++
++To isolate physical tilt in a subsequent experiment, capture the full Gazebo base-link pose from the simulator alongside those ROS topics. Compare roll and pitch with residuals during turns, straight travel and stationary scans. The Gazebo world, bridge settings and default fallback geometry are preserved. This attribution experiment remains pending.
++
++[Gazebo Harmonic OdometryPublisher reference](https://gazebosim.org/api/sim/8/classgz_1_1sim_1_1systems_1_1OdometryPublisher.html) · [Nav2 Jazzy Map Saver implementation](https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_map_server/src/map_io.cpp)
++
++### Optional ROS disturbances
++
++All strengths are zero by default. Launch arguments are `position_drift` (per-axis metres per √metre travelled), `yaw_drift` (radians per √metre of translational plus footprint-equivalent turn travel), `lidar_noise` (metres per valid range sample) and `disturbance_seed` (integer). Odometry and odom-to-base TF share the perturbed pose. True pose, collision geometry and the simulator's independent guard use clean inputs. Nav and SLAM receive perturbed ROS inputs. Invalid and no-return ranges retain their original values. Each disturbance uses a separate seeded stream, so enabling one does not consume another’s random draws. Whole live runs may differ due to scheduling and navigation feedback. These settings are synthetic and differ in units from the earlier direct-grid study.
++
++The suite runs ideal, position-only, yaw-only, LiDAR-only and combined profiles using the same waypoint goals and SLAM configuration. Repeat the same set of seeds per profile and retain the mission CSVs, scan diagnostics and map scores. Results from that suite include changes to the controller’s path. For a mapping-only comparison, replay one recorded, time-stamped command trajectory to each simulator, using a fresh launch and the same corridor and SLAM settings, then compare actual trajectories before interpreting the maps. Fresh ROS SLAM disturbance results remain pending.
+diff --git a/robot_simulation/hazardscout_sim/experiments.py b/robot_simulation/hazardscout_sim/experiments.py
+new file mode 100644
+index 0000000..b6ecad9
+--- /dev/null
++++ b/robot_simulation/hazardscout_sim/experiments.py
+@@ -0,0 +1,58 @@
++"""Fallback-only experiment inputs and ground-truth measurements."""
++
++import math
++import random
++
++from .geometry import Pose, ROBOT_RADIUS
++
++MOVING_BLOCKER = (1.56, 0.74, 1.75, 1.26)
++INSERT_X = 1.16
++SAFETY_SCENARIOS = ('moving_obstacle', 'watchdog')
++SAFETY_TOPIC = '/hazardscout/safety_sample'
++
++
++def clearance(pose, boxes):
++    """Minimum signed distance from the circular footprint to the boxes."""
++    return min(
++        math.hypot(max(xmin - pose.x, 0.0, pose.x - xmax),
++                   max(ymin - pose.y, 0.0, pose.y - ymax)) - ROBOT_RADIUS
++        for xmin, ymin, xmax, ymax in boxes
++    )
++
++
++class Disturbances:
++    """Seeded error on reported pose and valid ranges, separate from physics."""
++
++    def __init__(self, seed, position, yaw, lidar):
++        if any(not math.isfinite(value) or value < 0
++               for value in (position, yaw, lidar)):
++            raise ValueError('Disturbance strengths must be finite and nonnegative')
++        self.position = position
++        self.yaw = yaw
++        self.lidar = lidar
++        self.position_rng = random.Random(seed)
++        self.yaw_rng = random.Random(seed + 1)
++        self.lidar_rng = random.Random(seed + 2)
++        self.dx = self.dy = self.dyaw = 0.0
++
++    def odometry(self, after, distance, turn):
++        if self.position and distance:
++            sigma = self.position * math.sqrt(distance)
++            self.dx += self.position_rng.gauss(0.0, sigma)
++            self.dy += self.position_rng.gauss(0.0, sigma)
++        if self.yaw and (distance or turn):
++            sigma = self.yaw * math.sqrt(distance + ROBOT_RADIUS * abs(turn))
++            self.dyaw += self.yaw_rng.gauss(0.0, sigma)
++        if not (self.position or self.yaw):
++            return after
++        return Pose(after.x + self.dx, after.y + self.dy,
++                    math.remainder(after.yaw + self.dyaw, math.tau))
++
++    def ranges(self, ranges, low, high):
++        if not self.lidar:
++            return ranges
++        return [
++            min(high, max(low, value + self.lidar_rng.gauss(0.0, self.lidar)))
++            if math.isfinite(value) and low <= value <= high else value
++            for value in ranges
++        ]
+diff --git a/robot_simulation/hazardscout_sim/ros_node.py b/robot_simulation/hazardscout_sim/ros_node.py
+index 76a16a4..02f6019 100644
+--- a/robot_simulation/hazardscout_sim/ros_node.py
++++ b/robot_simulation/hazardscout_sim/ros_node.py
+@@ -1,6 +1,7 @@
+ """ROS transport, clock handling and guarded drive for both backends."""
+ 
+ import copy
++import json
+ import math
+ import time
+ 
+@@ -14,6 +15,10 @@ from sensor_msgs.msg import LaserScan
+ from std_msgs.msg import String
+ from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster
+ 
++from .experiments import (
++    Disturbances, INSERT_X, MOVING_BLOCKER, SAFETY_SCENARIOS, SAFETY_TOPIC,
++    clearance,
++)
+ from .geometry import (
+     ANGLE_MIN, ANGLE_STEP, BLOCKER, COMMAND_TIMEOUT, LIDAR_Z, Pose,
+     RANGE_MAX, RANGE_MIN, RAY_COUNT, SENSOR_TIMEOUT, fallback_step, limits,
+@@ -39,6 +44,17 @@ class Robot(Node):
+         self.spawn, self.boxes = read_world(self.declare_parameter('world', '').value)
+         if scenario == 'blocked':
+             self.boxes += (BLOCKER,)
++        self.scenario = scenario
++        self.obstacle_inserted = False
++        self.fallback_scan_id = 0
++        self.safety_pub = None
++        position = self.declare_parameter('position_drift', 0.0).value
++        yaw = self.declare_parameter('yaw_drift', 0.0).value
++        lidar = self.declare_parameter('lidar_noise', 0.0).value
++        seed = self.declare_parameter('disturbance_seed', 0).value
++        if (self.gazebo or scenario in SAFETY_SCENARIOS) and any((position, yaw, lidar)):
++            raise ValueError('Disturbances require a normal or blocked fallback scenario')
++        self.disturbances = Disturbances(seed, position, yaw, lidar)
+         self.pose = self.spawn
+         self.origin = None
+         self.previous_tick = None
+@@ -53,6 +69,10 @@ class Robot(Node):
+         self.scan_pub = self.create_publisher(LaserScan, '/scan', 10)
+         self.odom_pub = self.create_publisher(Odometry, '/odom', 10)
+         self.status_pub = self.create_publisher(String, '/hazardscout/stop_reason', 10)
++        if scenario in SAFETY_SCENARIOS:
++            if self.gazebo:
++                raise ValueError('Safety trials require the fallback backend')
++            self.safety_pub = self.create_publisher(String, SAFETY_TOPIC, 50)
+         self.tf_pub = TransformBroadcaster(self)
+         self.static_tf = StaticTransformBroadcaster(self)
+         self.create_subscription(Twist, '/cmd_vel', self.on_command, 10)
+@@ -83,6 +103,8 @@ class Robot(Node):
+         self.scan_arrival = time.monotonic() if self.points else -math.inf
+         stamp = msg.header.stamp
+         self.scan_stamp = stamp.sec + stamp.nanosec / 1e9
++        if self.disturbances.lidar:
++            msg.ranges = self.disturbances.ranges(msg.ranges, msg.range_min, msg.range_max)
+         self.scan_pub.publish(msg)
+ 
+     def on_odom(self, msg):
+@@ -102,22 +124,23 @@ class Robot(Node):
+         self.publish_odom(msg.header.stamp, msg.twist.twist.linear.x,
+                           msg.twist.twist.angular.z)
+ 
+-    def publish_odom(self, stamp, linear, angular):
++    def publish_odom(self, stamp, linear, angular, pose=None):
++        pose = self.pose if pose is None else pose
+         msg = Odometry()
+         msg.header.stamp = stamp
+         msg.header.frame_id = 'odom'
+         msg.child_frame_id = 'base_link'
+-        msg.pose.pose.position.x = self.pose.x
+-        msg.pose.pose.position.y = self.pose.y
+-        set_yaw(msg.pose.pose.orientation, self.pose.yaw)
++        msg.pose.pose.position.x = pose.x
++        msg.pose.pose.position.y = pose.y
++        set_yaw(msg.pose.pose.orientation, pose.yaw)
+         msg.twist.twist.linear.x = linear
+         msg.twist.twist.angular.z = angular
+         self.odom_pub.publish(msg)
+         transform = TransformStamped()
+         transform.header = copy.deepcopy(msg.header)
+         transform.child_frame_id = msg.child_frame_id
+-        transform.transform.translation.x = self.pose.x
+-        transform.transform.translation.y = self.pose.y
++        transform.transform.translation.x = pose.x
++        transform.transform.translation.y = pose.y
+         transform.transform.rotation = msg.pose.pose.orientation
+         self.tf_pub.sendTransform(transform)
+ 
+@@ -131,9 +154,9 @@ class Robot(Node):
+         scan.range_min, scan.range_max = RANGE_MIN, RANGE_MAX
+         scan.ranges = list(scan_ranges(self.pose, self.boxes))
+         self.on_scan(scan)
++        self.fallback_scan_id += 1
+ 
+-    def guard(self, now):
+-        wall_now = time.monotonic()
++    def guard(self, now, wall_now):
+         linear, angular = self.requested
+         if wall_now - self.command_arrival > COMMAND_TIMEOUT:
+             return 0.0, 0.0, 'command_timeout'
+@@ -159,12 +182,18 @@ class Robot(Node):
+         if previous is not None and now < previous:
+             self.command_arrival = -math.inf
+             self.previous_scan = None
++        before = self.pose
++        if (self.scenario == 'moving_obstacle' and not self.obstacle_inserted
++                and before.x >= INSERT_X and self.stop_reason == 'driving'):
++            self.boxes += (MOVING_BLOCKER,)
++            self.obstacle_inserted = True
+         if not self.gazebo and (
+             self.previous_scan is None or now - self.previous_scan >= 0.099
+         ):
+             self.make_scan(stamp.to_msg())
+             self.previous_scan = now
+-        linear, angular, reason = self.guard(now)
++        wall_now = time.monotonic()
++        linear, angular, reason = self.guard(now, wall_now)
+         if self.gazebo:
+             command = Twist()
+             command.linear.x, command.angular.z = linear, angular
+@@ -176,12 +205,29 @@ class Robot(Node):
+             )
+             if (actual_linear, actual_angular) != (linear, angular):
+                 reason = 'footprint_collision'
+-            self.publish_odom(stamp.to_msg(), actual_linear, actual_angular)
++            reported = self.disturbances.odometry(
++                self.pose, abs(actual_linear) * dt, actual_angular * dt,
++            )
++            self.publish_odom(stamp.to_msg(), actual_linear, actual_angular, reported)
++            if self.safety_pub is not None:
++                self.publish_safety_sample(now, wall_now, before, actual_linear, reason)
+         if reason != self.stop_reason:
+             self.get_logger().info(f'Drive state: {reason}')
+             self.stop_reason = reason
+         self.status_pub.publish(String(data=reason))
+ 
++    def publish_safety_sample(self, now, wall_now, before, linear, reason):
++        command_age = wall_now - self.command_arrival
++        sample = {
++            'ros_s': now, 'wall_s': wall_now, 'scan_id': self.fallback_scan_id,
++            'last_cmd_s': self.command_arrival if math.isfinite(command_age) else None,
++            'requested_m_s': self.requested[0], 'actual_m_s': linear,
++            'before_x_m': before.x, 'x_m': self.pose.x,
++            'y_m': self.pose.y, 'clearance_m': clearance(self.pose, self.boxes),
++            'obstacle_inserted': self.obstacle_inserted, 'reason': reason,
++        }
++        self.safety_pub.publish(String(data=json.dumps(sample)))
++
+ 
+ def main():
+     rclpy.init()
+diff --git a/robot_simulation/launch/simulation.launch.py b/robot_simulation/launch/simulation.launch.py
+index e2301f6..32d4016 100644
+--- a/robot_simulation/launch/simulation.launch.py
++++ b/robot_simulation/launch/simulation.launch.py
+@@ -13,6 +13,8 @@ from launch.events import Shutdown
+ from launch.substitutions import LaunchConfiguration
+ from launch_ros.actions import Node
+ 
++from hazardscout_sim.experiments import SAFETY_SCENARIOS
++
+ 
+ def setup(context):
+     backend = LaunchConfiguration('backend').perform(context)
+@@ -22,17 +24,24 @@ def setup(context):
+         raise ValueError('backend must be gazebo or fallback')
+     if render not in ('gui', 'headless'):
+         raise ValueError('render must be gui or headless')
+-    if scenario not in ('normal', 'blocked'):
+-        raise ValueError('scenario must be normal or blocked')
+-    if scenario == 'blocked' and backend == 'gazebo':
+-        raise ValueError('The blocked scenario is available in the fallback backend')
++    if scenario not in ('normal', 'blocked', *SAFETY_SCENARIOS):
++        raise ValueError('Unknown simulation scenario')
++    if scenario != 'normal' and backend == 'gazebo':
++        raise ValueError('Experiment scenarios are available in the fallback backend')
+ 
+     share = get_package_share_directory('hazardscout_sim')
+     world = os.path.join(share, 'worlds', 'inspection.sdf')
++    disturbances = {
++        name: float(LaunchConfiguration(name).perform(context))
++        for name in ('position_drift', 'yaw_drift', 'lidar_noise')
++    }
++    disturbances['disturbance_seed'] = int(
++        LaunchConfiguration('disturbance_seed').perform(context)
++    )
+     robot = Node(
+         package='hazardscout_sim', executable='robot_sim', output='screen',
+         parameters=[{'backend': backend, 'scenario': scenario, 'world': world,
+-                     'use_sim_time': backend == 'gazebo'}],
++                     'use_sim_time': backend == 'gazebo', **disturbances}],
+     )
+     if backend == 'fallback':
+         return [stop_on_exit(robot), robot]
+@@ -62,5 +71,9 @@ def generate_launch_description():
+         DeclareLaunchArgument('backend', default_value='fallback'),
+         DeclareLaunchArgument('render', default_value='gui'),
+         DeclareLaunchArgument('scenario', default_value='normal'),
++        DeclareLaunchArgument('position_drift', default_value='0.0'),
++        DeclareLaunchArgument('yaw_drift', default_value='0.0'),
++        DeclareLaunchArgument('lidar_noise', default_value='0.0'),
++        DeclareLaunchArgument('disturbance_seed', default_value='0'),
+         OpaqueFunction(function=setup),
+     ])
+diff --git a/robot_simulation/tests/experimental_validation.bash b/robot_simulation/tests/experimental_validation.bash
+new file mode 100644
+index 0000000..2a2de7a
+--- /dev/null
++++ b/robot_simulation/tests/experimental_validation.bash
+@@ -0,0 +1,144 @@
++#!/usr/bin/env bash
++# Run from the repository root with ROS Jazzy and the built overlay sourced.
++set -euo pipefail
++suite=${1:?Select safety, navigation, mapping or disturbances}
++output=${2:?Provide an empty output directory}
++backend=${3:-fallback}
++[[ $backend == fallback || $backend == gazebo ]]
++if [[ $suite != mapping && $backend != fallback ]]; then
++  echo 'Only the paired mapping diagnostic accepts Gazebo.' >&2
++  exit 2
++fi
++mkdir -p "$output"
++output="$(cd "$output" && pwd)"
++if [[ -n $(ls -A "$output") ]]; then
++  echo "Use an empty output directory: $output" >&2
++  exit 2
++fi
++root=$PWD
++export PYTHONPATH="$root/robot_simulation${PYTHONPATH:+:$PYTHONPATH}"
++export PYTHONUNBUFFERED=1
++sim_time=false
++if [[ $backend == gazebo ]]; then sim_time=true; fi
++first_domain=${ROS_DOMAIN_ID:-81}
++phase=0
++pids=()
++cleanup() {
++  local pid
++  for pid in "${pids[@]}"; do kill -INT -- "-$pid" 2>/dev/null || true; done
++  if (( ${#pids[@]} )); then sleep 1; fi
++  for pid in "${pids[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || true; done
++  for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
++  pids=()
++}
++trap cleanup EXIT
++{
++  git rev-parse HEAD
++  git status --porcelain -- robot_simulation navigation .github/workflows/hazardscout-gp1.yml
++  uname -a
++  cat /etc/os-release
++  python3 --version
++  printf 'ROS_DISTRO=%s\n' "${ROS_DISTRO:-unknown}"
++  dpkg-query -W 'ros-jazzy-slam-toolbox' 'ros-jazzy-ros-gz*' 'gz-sim8*' 'libgz-sim8*' || true
++  printf 'suite=%s backend=%s first_domain=%s seed=%s\n' "$suite" "$backend" "$first_domain" "${HAZARDSCOUT_SEED:-0}"
++} >"$output/environment.txt" 2>&1
++start_sim() {
++  local directory=$1 scenario=$2
++  shift 2
++  mkdir -p "$directory"
++  export ROS_DOMAIN_ID=$((first_domain + phase))
++  phase=$((phase + 1))
++  printf 'ROS_DOMAIN_ID=%s\n' "$ROS_DOMAIN_ID" >"$directory/run.txt"
++  printf '%q ' ros2 launch hazardscout_sim simulation.launch.py backend:="$backend" \
++    render:=headless scenario:="$scenario" "$@" >>"$directory/run.txt"
++  printf '\n' >>"$directory/run.txt"
++  GZ_PARTITION="hazardscout_${BASHPID}_${phase}" setsid ros2 launch hazardscout_sim simulation.launch.py \
++    backend:="$backend" render:=headless scenario:="$scenario" "$@" >"$directory/simulator.log" 2>&1 &
++  pids+=("$!")
++}
++start_slam() {
++  local directory=$1
++  setsid ros2 launch slam_toolbox online_async_launch.py \
++    slam_params_file:="$root/navigation/ros2_simulation/slam_params.yaml" \
++    use_sim_time:="$sim_time" >"$directory/slam.log" 2>&1 &
++  pids+=("$!")
++  timeout 55 ros2 topic echo /map nav_msgs/msg/OccupancyGrid --once --field info.width \
++    --qos-durability transient_local >"$directory/map_width.txt"
++}
++run_mission() {
++  local directory=$1 script=$2 count=$3
++  (
++    cd "$directory"
++    export HOME="$directory"
++    exec setsid python3 "$root/navigation/ros2_simulation/$script.py" \
++      --ros-args -p use_sim_time:="$sim_time"
++  ) >"$directory/controller.log" 2>&1 &
++  pids+=("$!")
++  local end=$((SECONDS + 170))
++  until grep -q 'MISSION COMPLETE' "$directory/controller.log"; do
++    if ((SECONDS >= end)) || grep -qiE 'MISSION FAILED|Mission stopped:' "$directory/controller.log"; then
++      cat "$directory/controller.log"
++      return 1
++    fi
++    sleep 0.25
++  done
++  local files=("$directory"/evidence/navigation_v2/run_*/mission_results.csv)
++  if [[ $script == waypoint_navigation ]]; then
++    files=("$directory/HazardScout/evidence/dec03/mission_results.csv")
++  fi
++  [[ ${#files[@]} == 1 ]]
++  test "$(grep -c SUCCESS "${files[0]}")" -eq "$count"
++  cp "${files[0]}" "$directory/mission.csv"
++}
++save_map() {
++  local directory=$1
++  timeout 25 ros2 run nav2_map_server map_saver_cli -f "$directory/inspection_map" --ros-args \
++    -p use_sim_time:="$sim_time" -p save_map_timeout:=12.0 | tee "$directory/map_saver.log"
++  python3 robot_simulation/tests/map_metrics.py "$directory/inspection_map.yaml" "$directory/map_metrics.json"
++}
++run_mapping() {
++  local directory=$1
++  shift
++  start_sim "$directory" normal "$@"
++  start_slam "$directory"
++  # A stationary interval precedes the controller, with more samples after it stops.
++  setsid python3 robot_simulation/tests/mapping_probe.py "$directory/scan_diagnostics.json" --seconds 50 \
++    >"$directory/probe.log" 2>&1 &
++  local probe=$!
++  pids+=("$probe")
++  sleep 3
++  run_mission "$directory" waypoint_navigation 4
++  wait "$probe"
++  save_map "$directory"
++  cleanup
++}
++case $suite in
++  safety)
++    for scenario in moving_obstacle watchdog; do
++      start_sim "$output/$scenario" "$scenario"
++      timeout 20 python3 robot_simulation/tests/live_safety.py "$scenario" "$output/$scenario" \
++        | tee "$output/$scenario/probe.log"
++      cleanup
++    done
++    ;;
++  navigation)
++    for entry in waypoint_navigation_v2:4 coverage_navigation:8 execute_astar:3; do
++      script=${entry%:*}
++      start_sim "$output/$script" normal
++      run_mission "$output/$script" "$script" "${entry#*:}"
++      cleanup
++    done
++    ;;
++  mapping)
++    run_mapping "$output/$backend"
++    ;;
++  disturbances)
++    seed="disturbance_seed:=${HAZARDSCOUT_SEED:-0}"
++    run_mapping "$output/ideal" "$seed"
++    run_mapping "$output/position" "$seed" position_drift:=0.025
++    run_mapping "$output/yaw" "$seed" yaw_drift:=0.025
++    run_mapping "$output/lidar" "$seed" lidar_noise:=0.030
++    run_mapping "$output/combined" "$seed" position_drift:=0.025 yaw_drift:=0.025 lidar_noise:=0.030
++    ;;
++  *) echo "Unknown suite: $suite" >&2; exit 2 ;;
++esac
+diff --git a/robot_simulation/tests/live_safety.py b/robot_simulation/tests/live_safety.py
+new file mode 100644
+index 0000000..0f95d77
+--- /dev/null
++++ b/robot_simulation/tests/live_safety.py
+@@ -0,0 +1,79 @@
++"""Exercise the fallback safety guard over ROS with no waypoint controller."""
++
++import argparse
++import json
++import platform
++import subprocess
++import time
++
++from geometry_msgs.msg import Twist
++import rclpy
++from rclpy.node import Node
++from std_msgs.msg import String
++
++from hazardscout_sim.experiments import SAFETY_SCENARIOS, SAFETY_TOPIC
++from safety_metrics import write_results
++
++
++class Probe(Node):
++    def __init__(self):
++        super().__init__('hazardscout_safety_probe')
++        self.samples = []
++        self.commands = self.create_publisher(Twist, '/cmd_vel', 10)
++        self.create_subscription(String, SAFETY_TOPIC, self.record, 50)
++
++    def record(self, msg):
++        self.samples.append(json.loads(msg.data))
++
++    def run(self, scenario):
++        command = Twist()
++        command.linear.x = 0.20
++        deadline = time.monotonic() + 15
++        next_command = 0.0
++        send = True
++        stop_sample = None
++        while time.monotonic() < deadline:
++            rclpy.spin_once(self, timeout_sec=0.01)
++            if not self.samples or not self.commands.get_subscription_count():
++                continue
++            latest = self.samples[-1]
++            if scenario == 'watchdog' and latest['x_m'] >= 1.20:
++                send = False
++            now = time.monotonic()
++            if send and now >= next_command:
++                self.commands.publish(command)
++                next_command = now + 0.05
++            moving = any(s['actual_m_s'] > 0 for s in self.samples)
++            expected = 'obstacle' if scenario == 'moving_obstacle' else 'command_timeout'
++            if moving and latest['reason'] == expected and stop_sample is None:
++                stop_sample = latest['wall_s']
++            if stop_sample is not None and latest['wall_s'] - stop_sample >= 0.50:
++                return
++        raise RuntimeError(f'{scenario}: timed out waiting for the guard and stop hold')
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('scenario', choices=SAFETY_SCENARIOS)
++    parser.add_argument('output')
++    args = parser.parse_args()
++    rclpy.init()
++    probe = Probe()
++    try:
++        try:
++            probe.run(args.scenario)
++        finally:
++            if probe.samples:
++                write_results(probe.samples, args.scenario, args.output, {
++                    'mode': 'live_ros_fallback',
++                    'platform': platform.platform(),
++                    'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
++                })
++    finally:
++        probe.commands.publish(Twist())
++        probe.destroy_node()
++        rclpy.shutdown()
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/robot_simulation/tests/map_metrics.py b/robot_simulation/tests/map_metrics.py
+new file mode 100644
+index 0000000..8abe3c7
+--- /dev/null
++++ b/robot_simulation/tests/map_metrics.py
+@@ -0,0 +1,73 @@
++"""Score a Nav2 trinary PGM against the nominal, unaligned SDF geometry."""
++
++import argparse
++import json
++import math
++from pathlib import Path
++import re
++
++from hazardscout_sim.geometry import read_world
++
++PGM_HEADER = re.compile(rb'P5(?:\s+|#[^\r\n]*[\r\n])+'
++                        rb'(\d+)\s+(\d+)\s+(255)\r?\n')
++
++
++def boundary_distance(x, y, box):
++    xmin, ymin, xmax, ymax = box
++    if xmin <= x <= xmax and ymin <= y <= ymax:
++        return min(x - xmin, xmax - x, y - ymin, ymax - y)
++    return math.hypot(max(xmin - x, 0.0, x - xmax),
++                      max(ymin - y, 0.0, y - ymax))
++
++
++def evaluate(map_yaml, boxes):
++    # Map Saver writes flat scalar keys and a flow-style numeric origin.
++    metadata = dict(line.split(':', 1) for line in map_yaml.read_text(
++        encoding='utf-8'
++    ).splitlines() if line.strip() and not line.lstrip().startswith('#'))
++    metadata = {key.strip(): value.strip() for key, value in metadata.items()}
++    image = (map_yaml.parent / metadata['image'].strip(chr(34)).strip(chr(39))).read_bytes()
++    header = PGM_HEADER.match(image)
++    if header is None or metadata.get('mode', 'trinary') != 'trinary':
++        raise ValueError('Expected a Nav2 trinary P5 map with 8-bit cells')
++    width, height, _ = map(int, header.groups())
++    pixels = image[header.end():]
++    if len(pixels) != width * height:
++        raise ValueError('PGM pixel count does not match dimensions')
++    if set(pixels) - {0, 205, 254} or int(metadata.get('negate', '0')):
++        raise ValueError('Expected Nav2 trinary pixel values and negate=0')
++    ox, oy, yaw = json.loads(metadata['origin'])
++    res = float(metadata['resolution'])
++    cosine, sine = math.cos(yaw), math.sin(yaw)
++    inside = known = 0
++    distances = []
++    for i, pixel in enumerate(pixels):
++        row, col = divmod(i, width)
++        local_x, local_y = (col + 0.5) * res, (height - row - 0.5) * res
++        x = ox + local_x * cosine - local_y * sine
++        y = oy + local_x * sine + local_y * cosine
++        if 0 <= x <= 5 and 0 <= y <= 5:
++            inside += 1
++            known += pixel != 205
++        if pixel == 0:
++            distances.append(min(boundary_distance(x, y, box) for box in boxes))
++    return {
++        'width_cells': width, 'height_cells': height, 'resolution_m': res,
++        'occupied_cells': len(distances),
++        'known_fraction_of_5x5_m_room': min(1.0, known * res * res / 25),
++        'sampled_cells_inside_room': inside,
++        'occupied_surface_rmse_m': (
++            math.sqrt(sum(d * d for d in distances) / len(distances)) if distances else None
++        ),
++        'occupied_cells_over_0_10_m_from_sdf_surfaces': sum(d > 0.10 for d in distances),
++    }
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('map_yaml', type=Path)
++    parser.add_argument('output', type=Path)
++    args = parser.parse_args()
++    _, geometry = read_world(Path(__file__).resolve().parents[1] / 'worlds/inspection.sdf')
++    args.output.write_text(json.dumps(evaluate(args.map_yaml, geometry), indent=2) + '\n',
++                           encoding='utf-8')
+diff --git a/robot_simulation/tests/mapping_probe.py b/robot_simulation/tests/mapping_probe.py
+new file mode 100644
+index 0000000..417da16
+--- /dev/null
++++ b/robot_simulation/tests/mapping_probe.py
+@@ -0,0 +1,148 @@
++"""Sample scan/odom timing and compare measured ranges with the flat SDF."""
++
++import argparse
++from bisect import bisect_left
++import json
++import math
++from pathlib import Path
++from statistics import median
++import time
++
++from nav_msgs.msg import Odometry
++import rclpy
++from rclpy.node import Node
++from rclpy.qos import qos_profile_sensor_data
++from rclpy.time import Time
++from sensor_msgs.msg import LaserScan
++from tf2_ros import Buffer, TransformListener
++
++from hazardscout_sim.geometry import Pose, ray_entry, read_world
++from hazardscout_sim.ros_node import get_yaw
++
++
++def seconds(stamp):
++    return stamp.sec + stamp.nanosec / 1e9
++
++
++def rate(samples, index):
++    span = samples[-1][index] - samples[0][index] if len(samples) > 1 else 0
++    return (len(samples) - 1) / span if span > 0 else None
++
++
++class Probe(Node):
++    def __init__(self):
++        super().__init__('hazardscout_mapping_probe')
++        self.tf = Buffer()
++        self.listener = TransformListener(self.tf, self)
++        self.odometry = []
++        self.scans = []
++        self.create_subscription(Odometry, '/odom', self.odom, 10)
++        self.create_subscription(LaserScan, '/scan', self.scan, qos_profile_sensor_data)
++
++    def odom(self, msg):
++        pose = msg.pose.pose
++        self.odometry.append((seconds(msg.header.stamp), time.monotonic(),
++                              pose.position.x, pose.position.y, get_yaw(pose.orientation),
++                              msg.twist.twist.linear.x, msg.twist.twist.angular.z))
++
++    def scan(self, msg):
++        arrival = time.monotonic()
++        lookup = Time.from_msg(msg.header.stamp)
++        ready = self.tf.can_transform('odom', msg.header.frame_id, lookup)
++        self.scans.append((seconds(msg.header.stamp), arrival, ready, msg))
++
++
++def evaluate(probe, boxes):
++    odom = sorted(probe.odometry)
++    stamps = [o[0] for o in odom]
++    moving_squared, stationary_squared = [], []
++    scan_rows = []
++    for stamp, arrival, ready, scan in probe.scans:
++        index = bisect_left(stamps, stamp)
++        row = {'stamp_s': stamp, 'arrival_s': arrival, 'tf_at_arrival': ready}
++        scan_rows.append(row)
++        if not 0 < index < len(stamps):
++            continue
++        a, b = odom[index - 1], odom[index]
++        if stamp - a[0] > 0.05 or b[0] - stamp > 0.05:
++            continue
++        ratio = (stamp - a[0]) / (b[0] - a[0])
++        pose = Pose(a[2] + ratio * (b[2] - a[2]),
++                    a[3] + ratio * (b[3] - a[3]),
++                    a[4] + ratio * math.remainder(b[4] - a[4], math.tau))
++        moving = any(abs(v) > 0.02 for v in (*a[5:7], *b[5:7]))
++        errors = moving_squared if moving else stationary_squared
++        valid = 0
++        misses = 0
++        scan_errors = []
++        for i, measured in enumerate(scan.ranges):
++            heading = pose.yaw + scan.angle_min + i * scan.angle_increment
++            dx, dy = math.cos(heading), math.sin(heading)
++            expected = min(ray_entry(pose.x, pose.y, dx, dy, box) for box in boxes)
++            real_hit = math.isfinite(measured) and scan.range_min <= measured <= scan.range_max
++            planar_hit = scan.range_min <= expected <= scan.range_max
++            if real_hit and planar_hit:
++                scan_errors.append((measured - expected) ** 2)
++                valid += 1
++            elif planar_hit:
++                misses += 1
++        errors.extend(scan_errors)
++        row.update({
++            'moving': moving, 'odom_bracket_s': b[0] - a[0],
++            'matched_ranges': valid, 'missing_expected_returns': misses,
++            'range_rmse_m': rmse(scan_errors),
++        })
++    return {
++        'scan_count': len(probe.scans), 'odom_count': len(odom),
++        'scan_stamp_hz': rate(probe.scans, 0),
++        'scan_receive_hz': rate(probe.scans, 1),
++        'odom_stamp_hz': rate(odom, 0),
++        'odom_receive_hz': rate(probe.odometry, 1),
++        'scan_stamp_seconds_per_wall_second': (
++            rate(probe.scans, 1) / rate(probe.scans, 0)
++            if rate(probe.scans, 1) and rate(probe.scans, 0) else None
++        ),
++        'tf_at_arrival_fraction': (
++            sum(row['tf_at_arrival'] for row in scan_rows) / len(scan_rows)
++            if scan_rows else None
++        ),
++        'median_odom_bracket_s': median(
++            row['odom_bracket_s'] for row in scan_rows if 'odom_bracket_s' in row
++        ) if any('odom_bracket_s' in row for row in scan_rows) else None,
++        'moving_range_rmse_m': rmse(moving_squared),
++        'stationary_range_rmse_m': rmse(stationary_squared),
++        'moving_matched_ranges': len(moving_squared),
++        'stationary_matched_ranges': len(stationary_squared),
++        'scans': scan_rows,
++    }
++
++
++def rmse(squared):
++    return math.sqrt(sum(squared) / len(squared)) if squared else None
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('output', type=Path)
++    parser.add_argument('--seconds', type=float, required=True)
++    args = parser.parse_args()
++    _, boxes = read_world(Path(__file__).resolve().parents[1] / 'worlds/inspection.sdf')
++    rclpy.init()
++    probe = Probe()
++    try:
++        end = time.monotonic() + args.seconds
++        while time.monotonic() < end:
++            rclpy.spin_once(probe, timeout_sec=0.05)
++        report = evaluate(probe, boxes)
++        args.output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
++        assert report['scan_count'] and report['odom_count'], 'No scan/odom evidence'
++        assert report['moving_matched_ranges'] and report['stationary_matched_ranges'], (
++            'Insufficient moving or stationary range evidence'
++        )
++    finally:
++        probe.destroy_node()
++        rclpy.shutdown()
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/robot_simulation/tests/navigation_v2_replay.py b/robot_simulation/tests/navigation_v2_replay.py
+new file mode 100644
+index 0000000..d918ccd
+--- /dev/null
++++ b/robot_simulation/tests/navigation_v2_replay.py
+@@ -0,0 +1,103 @@
++"""Drive the pinned V2 controllers with simulated messages and virtual time."""
++
++import argparse
++import csv
++import importlib
++import math
++import os
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from types import SimpleNamespace as NS
++import sys
++from unittest.mock import patch
++
++from hazardscout_sim.geometry import (
++    ANGLE_MIN, ANGLE_STEP, RANGE_MAX, RANGE_MIN, fallback_step, limits,
++    obstructed, overlaps, read_world, scan_points, scan_ranges,
++)
++from offline_replay import OfflineNode, Twist
++
++ROOT = Path(__file__).resolve().parents[2]
++NAV = ROOT / 'navigation/ros2_simulation'
++WORLD = ROOT / 'robot_simulation/worlds/inspection.sdf'
++MISSIONS = {'waypoint_navigation_v2': 4, 'coverage_navigation': 8, 'execute_astar': 3}
++
++
++class Node(OfflineNode):
++    def get_logger(self):
++        return NS(info=lambda _: None, warn=print, error=print)
++
++
++def replay(module_name, output):
++    modules = {
++        'rclpy': NS(),
++        'rclpy.node': NS(Node=Node),
++        'rclpy.executors': NS(ExternalShutdownException=RuntimeError),
++        'rclpy.qos': NS(qos_profile_sensor_data=object()),
++        'geometry_msgs.msg': NS(Twist=Twist),
++        'nav_msgs.msg': NS(Odometry=object),
++        'sensor_msgs.msg': NS(LaserScan=object),
++    }
++    pose, boxes = read_world(WORLD)
++    original_cwd = Path.cwd()
++    ns = 10_000_000_000
++    sys.path.insert(0, str(NAV))
++    with TemporaryDirectory() as temp, patch.dict(sys.modules, modules):
++        try:
++            os.chdir(temp)
++            controller = importlib.import_module('waypoint_navigation_v2')
++            mission = importlib.import_module(module_name)
++            clock = NS(monotonic=lambda: ns / 1e9, time_ns=lambda: ns)
++            controller.time = clock
++            if module_name == 'execute_astar':
++                mission.time = clock
++                node = mission.AStarNavigation()
++            else:
++                node = controller.WaypointNavigation()
++            for tick in range(4000):
++                node.ns = ns
++                stamp = NS(sec=ns // 10**9, nanosec=ns % 10**9)
++                ranges = list(scan_ranges(pose, boxes))
++                node.on_odom(NS(
++                    header=NS(stamp=stamp, frame_id='odom'), child_frame_id='base_link',
++                    pose=NS(pose=NS(position=NS(x=pose.x, y=pose.y, z=0.0),
++                                    orientation=NS(x=0.0, y=0.0,
++                                                   z=math.sin(pose.yaw / 2),
++                                                   w=math.cos(pose.yaw / 2)))),
++                ))
++                node.on_scan(NS(
++                    header=NS(stamp=stamp, frame_id='laser_frame'), ranges=ranges,
++                    angle_min=ANGLE_MIN, angle_increment=ANGLE_STEP,
++                    range_min=RANGE_MIN, range_max=RANGE_MAX,
++                ))
++                node.update()
++                if node.state in ('SUCCESS', 'FAILED'):
++                    break
++                linear, angular = limits(node.command.linear.x, node.command.angular.z)
++                points = scan_points(ranges, ANGLE_MIN, ANGLE_STEP, RANGE_MIN, RANGE_MAX)
++                if obstructed(points, linear, angular):
++                    linear = angular = 0.0
++                for _ in range(5):
++                    pose, _, _ = fallback_step(pose, boxes, linear, angular, 0.02)
++                assert not overlaps(pose, boxes)
++                ns += 100_000_000
++            with node.log_path.open(newline='') as stream:
++                rows = list(csv.DictReader(stream))
++            (output / f'{module_name}.csv').write_bytes(node.log_path.read_bytes())
++            assert node.state == 'SUCCESS', (module_name, node.state, rows)
++            assert node.command.linear.x == node.command.angular.z == 0.0
++            assert [r['status'] for r in rows] == ['SUCCESS'] * MISSIONS[module_name]
++            print(f'{module_name}: {len(rows)}/{MISSIONS[module_name]} in {tick / 10:.1f} s virtual')
++        finally:
++            os.chdir(original_cwd)
++            sys.path.pop(0)
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--output', type=Path, required=True)
++    args = parser.parse_args()
++    target = args.output.resolve()
++    target.mkdir(parents=True, exist_ok=True)
++    for name in MISSIONS:
++        replay(name, target)
+diff --git a/robot_simulation/tests/safety_metrics.py b/robot_simulation/tests/safety_metrics.py
+new file mode 100644
+index 0000000..598aa7e
+--- /dev/null
++++ b/robot_simulation/tests/safety_metrics.py
+@@ -0,0 +1,86 @@
++"""Validate and summarize fallback safety trial samples from ROS or offline."""
++
++import csv
++import json
++import math
++from pathlib import Path
++from statistics import median
++
++from hazardscout_sim.geometry import COMMAND_TIMEOUT
++
++
++def path_length(trace):
++    return sum(
++        math.hypot(right['x_m'] - left['x_m'], right['y_m'] - left['y_m'])
++        for left, right in zip(trace, trace[1:])
++    )
++
++
++def summarize(samples, scenario):
++    if scenario == 'moving_obstacle':
++        event = next(i for i, s in enumerate(samples) if s['obstacle_inserted'])
++        before = samples[event - 1]
++        assert event > 0 and before['actual_m_s'] > 0.0 and not before['obstacle_inserted']
++        reason = 'obstacle'
++        event_s = samples[event]['wall_s']
++    else:
++        command_s = max(s['last_cmd_s'] for s in samples if s['last_cmd_s'] is not None)
++        event = next(i for i, s in enumerate(samples) if s['last_cmd_s'] == command_s)
++        assert samples[event]['actual_m_s'] > 0.0
++        reason = 'command_timeout'
++        event_s = command_s
++    stopped = next(i for i in range(event, len(samples))
++                   if samples[i]['reason'] == reason)
++    start = samples[event]
++    stop = samples[stopped]
++    hold = samples[stopped:]
++    assert hold[-1]['wall_s'] - stop['wall_s'] >= 0.45, 'Insufficient stop hold'
++    assert all(s['reason'] == reason and s['actual_m_s'] == 0 for s in hold), hold
++    assert all(s['x_m'] == stop['x_m'] and s['y_m'] == stop['y_m'] for s in hold)
++    gaps = [b['wall_s'] - a['wall_s'] for a, b in zip(samples, samples[1:])]
++    wall = samples[-1]['wall_s'] - samples[0]['wall_s']
++    assert all(gap > 0 for gap in gaps)
++    assert all(b['scan_id'] - a['scan_id'] in (0, 1)
++               for a, b in zip(samples, samples[1:])), 'Trace lost scan updates'
++    active = samples[event:]
++    assert all(s['reason'] != 'footprint_collision' for s in active)
++    minimum = min(s['clearance_m'] for s in active)
++    assert minimum > 0, 'Footprint contact'
++    response_s = stop['wall_s'] - event_s
++    distance = abs(start['x_m'] - start['before_x_m']) + path_length(samples[event:stopped + 1])
++    assert distance <= 0.15
++    if scenario == 'moving_obstacle':
++        assert start['requested_m_s'] > 0 and all(s['requested_m_s'] > 0 for s in hold)
++        assert response_s <= 0.35
++        if start['scan_id'] == before['scan_id']:
++            assert distance > 0.0, 'Robot did not move before the next scan'
++    else:
++        assert COMMAND_TIMEOUT <= response_s <= COMMAND_TIMEOUT + 0.15
++    return {
++        'pre_event_motion_m': path_length(samples[:event]),
++        'event_to_stop_s': response_s,
++        'watchdog_overshoot_s': response_s - COMMAND_TIMEOUT if scenario == 'watchdog' else None,
++        'event_to_stop_m': distance,
++        'guard_to_stationary_m': abs(stop['x_m'] - stop['before_x_m']),
++        'minimum_footprint_clearance_m': minimum,
++        'stop_reason': reason,
++        'samples': len(samples),
++        'sample_rate_hz': (len(samples) - 1) / wall,
++        'scan_rate_hz': (samples[-1]['scan_id'] - samples[0]['scan_id']) / wall,
++        'median_tick_interval_ms': median(gaps) * 1000,
++        'max_tick_interval_ms': max(gaps) * 1000,
++        'ros_clock_seconds_per_wall_second': (samples[-1]['ros_s'] - samples[0]['ros_s']) / wall,
++    }
++
++
++def write_results(samples, scenario, output, metadata):
++    output = Path(output)
++    output.mkdir(parents=True, exist_ok=True)
++    stem = output / scenario
++    with stem.with_suffix('.csv').open('w', newline='') as stream:
++        writer = csv.DictWriter(stream, fieldnames=samples[0])
++        writer.writeheader()
++        writer.writerows(samples)
++    report = {**metadata, **summarize(samples, scenario)}
++    stem.with_suffix('.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
++    print(json.dumps(report, indent=2))
+diff --git a/robot_simulation/tests/test_map_metrics.py b/robot_simulation/tests/test_map_metrics.py
+new file mode 100644
+index 0000000..25f5273
+--- /dev/null
++++ b/robot_simulation/tests/test_map_metrics.py
+@@ -0,0 +1,31 @@
++"""Regression checks for the unaligned PGM-to-SDF comparison."""
++
++from pathlib import Path
++from tempfile import TemporaryDirectory
++import unittest
++
++from map_metrics import boundary_distance, evaluate
++
++
++class MapMetricsTest(unittest.TestCase):
++    def test_binary_map_cell_orientation_and_states(self):
++        with TemporaryDirectory() as temp:
++            path = Path(temp)
++            (path / 'map.pgm').write_bytes(b'P5\n# comment\n2 2\n255\n' +
++                                           bytes([0, 254, 205, 254]))
++            yaml = path / 'map.yaml'
++            yaml.write_text(
++                'image: map.pgm\nmode: trinary\nresolution: 1.0\n'
++                'origin: [0.0, 0.0, 0.0]\nnegate: 0\n',
++                encoding='utf-8',
++            )
++            metrics = evaluate(yaml, ((0.5, 1.0, 0.7, 2.0),))
++            self.assertEqual(metrics['occupied_cells'], 1)
++            self.assertEqual(metrics['occupied_surface_rmse_m'], 0)
++            self.assertAlmostEqual(metrics['known_fraction_of_5x5_m_room'], 3 / 25)
++            self.assertEqual(metrics['sampled_cells_inside_room'], 4)
++            self.assertAlmostEqual(boundary_distance(0.6, 1.5, (0.5, 1, 0.7, 2)), 0.1)
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/robot_simulation/tests/test_safety_experiments.py b/robot_simulation/tests/test_safety_experiments.py
+new file mode 100644
+index 0000000..474b5da
+--- /dev/null
++++ b/robot_simulation/tests/test_safety_experiments.py
+@@ -0,0 +1,157 @@
++"""Exercise Robot.tick and its guard with virtual ROS and monotonic clocks."""
++
++import argparse
++import importlib
++import json
++import math
++from pathlib import Path
++import platform
++from statistics import median
++import subprocess
++import sys
++from types import ModuleType, SimpleNamespace as NS
++import unittest
++from unittest.mock import patch
++
++from hazardscout_sim.experiments import Disturbances, SAFETY_SCENARIOS
++from hazardscout_sim.geometry import Pose
++from safety_metrics import summarize, write_results
++
++WORLD = Path(__file__).resolve().parents[1] / 'worlds/inspection.sdf'
++
++
++class Node:
++    def __init__(self, name):
++        self.parameters = {'world': str(WORLD)}
++        self.messages = []
++
++    def declare_parameter(self, name, default):
++        return NS(value=self.parameters.get(name, default))
++
++    def create_publisher(self, _type, topic, _depth):
++        if topic.endswith('/safety_sample'):
++            return NS(publish=lambda msg: self.messages.append(json.loads(msg.data)))
++        return NS(publish=lambda msg: None)
++
++    def create_subscription(self, *args):
++        pass
++
++    def create_timer(self, *args):
++        pass
++
++    def get_logger(self):
++        return NS(info=lambda text: None)
++
++    def get_clock(self):
++        def now():
++            ns = round(self.seconds * 1e9)
++            return NS(nanoseconds=ns, to_msg=lambda: NS(sec=ns // 10**9, nanosec=ns % 10**9))
++        return NS(now=now)
++
++
++def transform():
++    return NS(header=NS(), transform=NS(translation=NS(), rotation=NS()))
++
++
++def odometry():
++    return NS(header=NS(), pose=NS(pose=NS(position=NS(), orientation=NS())),
++              twist=NS(twist=NS(linear=NS(), angular=NS())))
++
++
++def ros_stubs():
++    packages = {
++        'geometry_msgs.msg': {'TransformStamped': transform, 'Twist': NS},
++        'nav_msgs.msg': {'Odometry': odometry},
++        'rclpy': {},
++        'rclpy.executors': {'ExternalShutdownException': RuntimeError},
++        'rclpy.node': {'Node': Node},
++        'rclpy.qos': {'qos_profile_sensor_data': None},
++        'sensor_msgs.msg': {'LaserScan': lambda: NS(header=NS())},
++        'std_msgs.msg': {'String': NS},
++        'tf2_ros': {name: lambda _: NS(sendTransform=lambda _: None) for name in
++                    ('StaticTransformBroadcaster', 'TransformBroadcaster')},
++    }
++    return {name: ModuleType(name) for name in packages} | {
++        name: NS(**attributes) for name, attributes in packages.items() if attributes
++    }
++
++
++def trial(scenario):
++    from time import perf_counter_ns
++    with patch.dict(sys.modules, ros_stubs()):
++        module = importlib.import_module('hazardscout_sim.ros_node')
++        try:
++            class Robot(module.Robot):
++                seconds = 10.0
++
++                def declare_parameter(self, name, default):
++                    if name == 'scenario':
++                        return NS(value=scenario)
++                    return super().declare_parameter(name, default)
++
++            robot = Robot()
++            durations_ms = []
++            with patch.object(module, 'time', NS(monotonic=lambda: robot.seconds)):
++                for tick in range(126):
++                    robot.seconds = 10 + tick * 0.02
++                    if tick % 2 == 0 and (scenario == 'moving_obstacle' or tick <= 60):
++                        robot.on_command(NS(linear=NS(x=0.20), angular=NS(z=0.0)))
++                    started = perf_counter_ns()
++                    robot.tick()
++                    durations_ms.append((perf_counter_ns() - started) / 1e6)
++        finally:
++            sys.modules.pop('hazardscout_sim.ros_node', None)
++    return robot.messages, durations_ms
++
++
++class ExperimentsTest(unittest.TestCase):
++    def test_moving_obstacle_and_watchdog(self):
++        for scenario in SAFETY_SCENARIOS:
++            with self.subTest(scenario=scenario):
++                trace, _ = trial(scenario)
++                report = summarize(trace, scenario)
++                self.assertGreater(report['pre_event_motion_m'], 0.12)
++                self.assertEqual(report['guard_to_stationary_m'], 0.0)
++                if scenario == 'moving_obstacle':
++                    self.assertGreater(report['event_to_stop_m'], 0.01)
++                else:
++                    self.assertGreater(report['event_to_stop_m'], 0.08)
++
++    def test_disturbances_repeat_and_preserve_invalid_ranges(self):
++        a, b = (Disturbances(12, 0.03, 0.04, 0.05) for _ in range(2))
++        after = Pose(1.2, 1.0, 0.1)
++        reported = a.odometry(after, 0.2, 0.1)
++        self.assertEqual(reported, b.odometry(after, 0.2, 0.1))
++        self.assertNotEqual(reported, after)
++        self.assertAlmostEqual(reported.yaw, a.odometry(after, 0, 0).yaw)
++        ranges = [0.051, 2.0, 5.999, math.inf, math.nan, 0.03]
++        result = a.ranges(ranges, 0.05, 6.0)
++        self.assertEqual(result[:4], b.ranges(ranges, 0.05, 6.0)[:4])
++        self.assertTrue(all(0.05 <= r <= 6.0 for r in result[:3]))
++        self.assertEqual(result[3], math.inf)
++        self.assertTrue(math.isnan(result[4]))
++        self.assertEqual(result[5], 0.03)
++        clean = Disturbances(12, 0.0, 0.0, 0.0)
++        self.assertIs(clean.odometry(after, 0.2, 0.1), after)
++        self.assertIs(clean.ranges(ranges, 0.05, 6.0), ranges)
++        with self.assertRaises(ValueError):
++            Disturbances(0, math.nan, 0.0, 0.0)
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--output', type=Path)
++    args, unittest_args = parser.parse_known_args()
++    if args.output:
++        commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
++        for scenario in SAFETY_SCENARIOS:
++            trace, durations = trial(scenario)
++            write_results(trace, scenario, args.output, {
++                'mode': 'offline_virtual_clock_mock_ros',
++                'commit': commit, 'platform': platform.platform(),
++                'python': platform.python_version(),
++                'median_tick_compute_ms': median(durations),
++                'p95_tick_compute_ms': sorted(durations)[math.ceil(0.95 * len(durations)) - 1],
++                'max_tick_compute_ms': max(durations),
++            })
++    unittest.main(argv=[sys.argv[0], *unittest_args])
+-- 
+2.56.0.windows.4
+
+
+From 48e5a559bac71c8c4a8f5a032eb54a7611a5d0c7 Mon Sep 17 00:00:00 2001
+From: HazardScout local validation <hazardscout-local@example.invalid>
+Date: Tue, 8 Dec 2026 00:05:38 +0400
+Subject: [PATCH 2/2] Record executed HazardScout V2 simulation evidence
+
+---
+ .../evidence/v2-validation/RESULTS.md         |  54 ++++++++
+ .../v2-validation/coverage_extended_map.json  |  10 ++
+ .../v2-validation/integrated_map.json         |  10 ++
+ .../v2-validation/safety/moving_obstacle.csv  | 127 ++++++++++++++++++
+ .../v2-validation/safety/moving_obstacle.json |  22 +++
+ .../v2-validation/safety/watchdog.csv         | 127 ++++++++++++++++++
+ .../v2-validation/safety/watchdog.json        |  22 +++
+ .../v2-validation/v2/coverage_navigation.csv  |   9 ++
+ .../v2-validation/v2/execute_astar.csv        |   4 +
+ .../v2/waypoint_navigation_v2.csv             |   5 +
+ 10 files changed, 390 insertions(+)
+ create mode 100644 robot_simulation/evidence/v2-validation/RESULTS.md
+ create mode 100644 robot_simulation/evidence/v2-validation/coverage_extended_map.json
+ create mode 100644 robot_simulation/evidence/v2-validation/integrated_map.json
+ create mode 100644 robot_simulation/evidence/v2-validation/safety/moving_obstacle.csv
+ create mode 100644 robot_simulation/evidence/v2-validation/safety/moving_obstacle.json
+ create mode 100644 robot_simulation/evidence/v2-validation/safety/watchdog.csv
+ create mode 100644 robot_simulation/evidence/v2-validation/safety/watchdog.json
+ create mode 100644 robot_simulation/evidence/v2-validation/v2/coverage_navigation.csv
+ create mode 100644 robot_simulation/evidence/v2-validation/v2/execute_astar.csv
+ create mode 100644 robot_simulation/evidence/v2-validation/v2/waypoint_navigation_v2.csv
+
+diff --git a/robot_simulation/evidence/v2-validation/RESULTS.md b/robot_simulation/evidence/v2-validation/RESULTS.md
+new file mode 100644
+index 0000000..b717594
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/RESULTS.md
+@@ -0,0 +1,54 @@
++# Executed V2 evidence
++
++**Code tested** `75d9b5e4fb974478dde5cf19533f0607d7a3c7d7` on local branch `kidus-hazardscout-v2-validation`. The source revisions are recorded in the [runbook](../V2_EXPERIMENTS.md). Executed 7 December 2026 in a Windows 11 10.0.26300 managed workspace, CPython 3.12.14. These results use the checked-in SDF and the pinned unmodified Navigation V2 inputs. Raw CSV, JSON and comparisons are in this folder.
++
++## Fallback bench with virtual ROS and monotonic clocks
++
++The safety bench executed the production fallback simulator node’s tick, command guard, ray casting and swept footprint checks. The ROS API, timer scheduling and network transport were substituted. One recorded trace per case, 126 ticks each, 20 ms virtual tick interval and 100 ms scan interval.
++
++| Trial | Travel before event | Event-to-rest travel | Event-to-rest time | Minimum footprint clearance | Stop trigger |
++| --- | ---: | ---: | ---: | ---: | --- |
++| Obstacle inserted during forward motion | 0.160 m | 0.036 m | 0.180 s | 0.154 m | `obstacle` |
++| Last command, then command silence | 0.236 m | 0.104 m | 0.520 s | 0.469 m | `command_timeout` |
++
++The watchdog triggered 20 ms after its configured 0.500 s deadline. The fallback reached zero simulated movement during the guard activation tick and stayed stationary for the observed hold. The host tick compute times, including mock publication and experiment telemetry, were 0.76 ms median, 6.23 ms p95 and 9.77 ms peak for the moving obstacle, and 0.90 ms median, 7.36 ms p95 and 10.44 ms peak for the watchdog. Each trial’s 50 Hz tick rate and 10 Hz scan rate are properties of the virtual schedule. The timing sample is workload- and machine-specific. The observed motion excludes inertia, DDS latency, physical brake response and real Gazebo contact dynamics.
++
++## Navigation and map checks
++
++| Executed offline check | Outcome |
++| --- | --- |
++| GP1 regression | Original 4/4 clear-route replay in 34.2 s virtual. The original start-blocked trial and reverse wall guard also passed. |
++| Navigation V2 strict-feedback replay | 4/4 in 34.2 s virtual. |
++| Navigation V2 coverage | 8/8 in 103.4 s virtual, including the return to (1.0, 1.0) within goal tolerance. |
++| Committed A* route execution | 3/3 in 63.3 s virtual, using Beamlak’s tracking route and executor. |
++| Beamlak’s existing controller unit tests | One run had an intermittent Windows `FileExistsError` in `test_unique_logs`. Two constructors received the same `time.time_ns()` directory suffix. Three subsequent runs passed all 14 tests. The upstream naming is unchanged. |
++| New safety and map tests | 2 safety/disturbance tests and 1 map-scoring test passed. |
++
++The V2 replay produces strictly stamped messages using the fallback scan and odometry geometry. It exercises Beamlak’s code and strict checks with substituted clocks and transport. Time in the table is virtual mission time.
++
++The scorer also processed two existing V2 repository maps. The archived map pairs came from `navigation/results/integrated` and `navigation/results/coverage_extended` at `fc9d0d883a31ef3189ec4aacc0a9a9b75bf8a919`. The exercise tested image orientation, SDF surface alignment and the coverage metric with real saved map files. No new map was produced in this workspace.
++
++| Existing map | Dimensions at 0.05 m/cell | Known room coverage | Occupied surface RMSE |
++| --- | ---: | ---: | ---: |
++| Integrated | 100 × 101 | 71.46% | 1.44 cm |
++| Extended coverage | 101 × 101 | 90.07% | 1.97 cm |
++
++## Executed commands
++
++From the local reconstruction root, with `PYTHONPATH=robot_simulation` and `PYTHONDONTWRITEBYTECODE=1`, the bundled CPython 3.12.14 ran the following commands. `$OUT` identifies the output directory and `$MAPS` contains the two pinned source map pairs.
++
++```text
++python robot_simulation/tests/test_safety_experiments.py --output $OUT/safety
++python robot_simulation/tests/test_map_metrics.py
++python navigation/ros2_simulation/test_waypoint_navigation_v2.py
++python navigation/ros2_simulation/test_waypoint_navigation_v2.py -q
++python robot_simulation/tests/navigation_v2_replay.py --output $OUT/v2
++python robot_simulation/tests/offline_replay.py --output $OUT/legacy
++python robot_simulation/tests/map_metrics.py $MAPS/integrated/inspection_map.yaml $OUT/integrated_map.json
++python robot_simulation/tests/map_metrics.py $MAPS/coverage_extended/inspection_map.yaml $OUT/coverage_extended_map.json
++git diff local-pinned-snapshots..HEAD --check
++```
++
++## Pending on ROS 2 Jazzy
++
++Live DDS safety and V2 integration, live simulator throughput, a new paired fallback/Gazebo SLAM run, Gazebo distortion attribution, and the SLAM Toolbox disturbance sweep remain pending. The Windows workspace returned `Wsl/E_ACCESSDENIED` and GitHub denied the new branch ref through the connector with HTTP 403. The historical [Gazebo CI run](https://github.com/KidusEyob20/GradProject/actions/runs/47356645259/job/145122837204) confirmed the 115 × 163 map at 0.05 m/cell at `c1bb363b97b2d39db861f40edfd07dcccb7503d2`. That was the GP1 baseline run. The paired probe and the live CI commands are in the runbook.
+diff --git a/robot_simulation/evidence/v2-validation/coverage_extended_map.json b/robot_simulation/evidence/v2-validation/coverage_extended_map.json
+new file mode 100644
+index 0000000..8f6b01a
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/coverage_extended_map.json
+@@ -0,0 +1,10 @@
++{
++  "width_cells": 101,
++  "height_cells": 101,
++  "resolution_m": 0.05,
++  "occupied_cells": 621,
++  "known_fraction_of_5x5_m_room": 0.9007000000000001,
++  "sampled_cells_inside_room": 10000,
++  "occupied_surface_rmse_m": 0.01973875268318461,
++  "occupied_cells_over_0_10_m_from_sdf_surfaces": 0
++}
+diff --git a/robot_simulation/evidence/v2-validation/integrated_map.json b/robot_simulation/evidence/v2-validation/integrated_map.json
+new file mode 100644
+index 0000000..85cd5c0
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/integrated_map.json
+@@ -0,0 +1,10 @@
++{
++  "width_cells": 100,
++  "height_cells": 101,
++  "resolution_m": 0.05,
++  "occupied_cells": 438,
++  "known_fraction_of_5x5_m_room": 0.7146000000000001,
++  "sampled_cells_inside_room": 10000,
++  "occupied_surface_rmse_m": 0.014444983013024942,
++  "occupied_cells_over_0_10_m_from_sdf_surfaces": 0
++}
+diff --git a/robot_simulation/evidence/v2-validation/safety/moving_obstacle.csv b/robot_simulation/evidence/v2-validation/safety/moving_obstacle.csv
+new file mode 100644
+index 0000000..33f46bd
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/safety/moving_obstacle.csv
+@@ -0,0 +1,127 @@
++ros_s,wall_s,scan_id,last_cmd_s,requested_m_s,actual_m_s,before_x_m,x_m,y_m,clearance_m,obstacle_inserted,reason
++10.0,10.0,1,10.0,0.2,0.2,1.0,1.0,1.0,0.7333981132056603,False,driving
++10.02,10.02,1,10.0,0.2,0.2,1.0,1.004,1.0,0.730008510599771,False,driving
++10.04,10.04,1,10.04,0.2,0.2,1.004,1.008,1.0,0.7266237238080188,False,driving
++10.06,10.06,1,10.04,0.2,0.2,1.008,1.0120000000000002,1.0,0.7232438052299085,False,driving
++10.08,10.08,1,10.08,0.2,0.2,1.0120000000000002,1.0160000000000002,1.0,0.7198688079508848,False,driving
++10.1,10.1,2,10.08,0.2,0.2,1.0160000000000002,1.0200000000000002,1.0,0.7164987857520373,False,driving
++10.12,10.12,2,10.12,0.2,0.2,1.0200000000000002,1.0240000000000002,1.0,0.7131337931199353,False,driving
++10.14,10.14,2,10.12,0.2,0.2,1.0240000000000002,1.0280000000000005,1.0,0.709773885256588,False,driving
++10.16,10.16,2,10.16,0.2,0.2,1.0280000000000005,1.0320000000000005,1.0,0.706419118089534,False,driving
++10.18,10.18,2,10.16,0.2,0.2,1.0320000000000005,1.0360000000000005,1.0,0.7030695482820567,False,driving
++10.2,10.2,3,10.2,0.2,0.2,1.0360000000000005,1.0400000000000005,1.0,0.6997252332435322,False,driving
++10.22,10.22,3,10.2,0.2,0.2,1.0400000000000005,1.0440000000000007,1.0,0.6963862311399036,False,driving
++10.24,10.24,3,10.24,0.2,0.2,1.0440000000000007,1.0480000000000007,1.0,0.6930526009042877,False,driving
++10.26,10.26,3,10.24,0.2,0.2,1.0480000000000007,1.0520000000000007,1.0,0.6897244022477098,False,driving
++10.28,10.28,3,10.28,0.2,0.2,1.0520000000000007,1.0560000000000007,1.0,0.6864016956699707,False,driving
++10.3,10.3,4,10.28,0.2,0.2,1.0560000000000007,1.060000000000001,1.0,0.6830845424706433,False,driving
++10.32,10.32,4,10.32,0.2,0.2,1.060000000000001,1.064000000000001,1.0,0.679773004760202,False,driving
++10.34,10.34,4,10.32,0.2,0.2,1.064000000000001,1.068000000000001,1.0,0.6764671454712794,False,driving
++10.36,10.36,4,10.36,0.2,0.2,1.068000000000001,1.072000000000001,1.0,0.6731670283700578,False,driving
++10.38,10.38,4,10.36,0.2,0.2,1.072000000000001,1.0760000000000012,1.0,0.6698727180677886,False,driving
++10.4,10.4,5,10.4,0.2,0.2,1.0760000000000012,1.0800000000000012,1.0,0.666584280032444,False,driving
++10.42,10.42,5,10.4,0.2,0.2,1.0800000000000012,1.0840000000000012,1.0,0.6633017806004967,False,driving
++10.44,10.44,5,10.44,0.2,0.2,1.0840000000000012,1.0880000000000012,1.0,0.6600252869888312,False,driving
++10.46,10.46,5,10.44,0.2,0.2,1.0880000000000012,1.0920000000000014,1.0,0.6567548673067823,False,driving
++10.48,10.48,5,10.48,0.2,0.2,1.0920000000000014,1.0960000000000014,1.0,0.6534905905683036,False,driving
++10.5,10.5,6,10.48,0.2,0.2,1.0960000000000014,1.1000000000000014,1.0,0.6502325267042615,False,driving
++10.52,10.52,6,10.52,0.2,0.2,1.1000000000000014,1.1040000000000014,1.0,0.6469807465748562,False,driving
++10.54,10.54,6,10.52,0.2,0.2,1.1040000000000014,1.1080000000000014,1.0,0.643735321982169,False,driving
++10.56,10.56,6,10.56,0.2,0.2,1.1080000000000014,1.1120000000000017,1.0,0.6404963256828319,False,driving
++10.58,10.58,6,10.56,0.2,0.2,1.1120000000000017,1.1160000000000017,1.0,0.6372638314008202,False,driving
++10.6,10.6,7,10.6,0.2,0.2,1.1160000000000017,1.1200000000000017,1.0,0.6340379138403662,False,driving
++10.62,10.62,7,10.6,0.2,0.2,1.1200000000000017,1.1240000000000017,1.0,0.6308186486989912,False,driving
++10.64,10.64,7,10.64,0.2,0.2,1.1240000000000017,1.128000000000002,1.0,0.6276061126806545,False,driving
++10.66,10.66,7,10.64,0.2,0.2,1.128000000000002,1.132000000000002,1.0,0.6244003835090186,False,driving
++10.68,10.68,7,10.68,0.2,0.2,1.132000000000002,1.136000000000002,1.0,0.621201539940824,False,driving
++10.7,10.7,8,10.68,0.2,0.2,1.136000000000002,1.140000000000002,1.0,0.6180096617793764,False,driving
++10.72,10.72,8,10.72,0.2,0.2,1.140000000000002,1.1440000000000021,1.0,0.6148248298881388,False,driving
++10.74,10.74,8,10.72,0.2,0.2,1.1440000000000021,1.1480000000000021,1.0,0.6116471262044291,False,driving
++10.76,10.76,8,10.76,0.2,0.2,1.1480000000000021,1.1520000000000021,1.0,0.6084766337532166,False,driving
++10.78,10.78,8,10.76,0.2,0.2,1.1520000000000021,1.1560000000000021,1.0,0.6053134366610163,False,driving
++10.8,10.8,9,10.8,0.2,0.2,1.1560000000000021,1.1600000000000024,1.0,0.6021576201698762,False,driving
++10.82,10.82,9,10.8,0.2,0.2,1.1600000000000024,1.1640000000000024,1.0,0.1859999999999977,True,driving
++10.84,10.84,9,10.84,0.2,0.2,1.1640000000000024,1.1680000000000024,1.0,0.1819999999999977,True,driving
++10.86,10.86,9,10.84,0.2,0.2,1.1680000000000024,1.1720000000000024,1.0,0.1779999999999977,True,driving
++10.88,10.88,9,10.88,0.2,0.2,1.1720000000000024,1.1760000000000026,1.0,0.17399999999999746,True,driving
++10.9,10.9,10,10.88,0.2,0.2,1.1760000000000026,1.1800000000000026,1.0,0.16999999999999746,True,driving
++10.92,10.92,10,10.92,0.2,0.2,1.1800000000000026,1.1840000000000026,1.0,0.16599999999999746,True,driving
++10.94,10.94,10,10.92,0.2,0.2,1.1840000000000026,1.1880000000000026,1.0,0.16199999999999745,True,driving
++10.96,10.96,10,10.96,0.2,0.2,1.1880000000000026,1.1920000000000028,1.0,0.15799999999999723,True,driving
++10.98,10.98,10,10.96,0.2,0.2,1.1920000000000028,1.1960000000000028,1.0,0.15399999999999722,True,driving
++11.0,11.0,11,11.0,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.02,11.02,11,11.0,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.04,11.04,11,11.04,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.06,11.06,11,11.04,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.08,11.08,11,11.08,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.1,11.1,12,11.08,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.12,11.120000000000001,12,11.120000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.14,11.14,12,11.120000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.16,11.16,12,11.16,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.18,11.18,12,11.16,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.2,11.2,13,11.2,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.22,11.22,13,11.2,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.24,11.24,13,11.24,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.26,11.26,13,11.24,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.28,11.28,13,11.28,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.3,11.3,14,11.28,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.32,11.32,14,11.32,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.34,11.34,14,11.32,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.36,11.36,14,11.36,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.38,11.38,14,11.36,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.4,11.4,15,11.4,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.42,11.42,15,11.4,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.44,11.44,15,11.44,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.46,11.46,15,11.44,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.48,11.48,15,11.48,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.5,11.5,16,11.48,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.52,11.52,16,11.52,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.54,11.54,16,11.52,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.56,11.56,16,11.56,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.58,11.58,16,11.56,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.6,11.6,17,11.6,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.62,11.620000000000001,17,11.6,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.64,11.64,17,11.64,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.66,11.66,17,11.64,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.68,11.68,17,11.68,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.7,11.7,18,11.68,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.72,11.72,18,11.72,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.74,11.74,18,11.72,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.76,11.76,18,11.76,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.78,11.78,18,11.76,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.8,11.8,19,11.8,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.82,11.82,19,11.8,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.84,11.84,19,11.84,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.86,11.86,19,11.84,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.88,11.88,19,11.88,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.9,11.9,20,11.88,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.92,11.92,20,11.92,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.94,11.94,20,11.92,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.96,11.96,20,11.96,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++11.98,11.98,20,11.96,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.0,12.0,21,12.0,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.02,12.02,21,12.0,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.04,12.04,21,12.04,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.06,12.06,21,12.04,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.08,12.08,21,12.08,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.1,12.1,22,12.08,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.12,12.120000000000001,22,12.120000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.14,12.14,22,12.120000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.16,12.16,22,12.16,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.18,12.18,22,12.16,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.2,12.2,23,12.2,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.22,12.22,23,12.2,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.24,12.24,23,12.24,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.26,12.26,23,12.24,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.28,12.280000000000001,23,12.280000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.3,12.3,24,12.280000000000001,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.32,12.32,24,12.32,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.34,12.34,24,12.32,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.36,12.36,24,12.36,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.38,12.379999999999999,24,12.36,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.4,12.4,25,12.4,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.42,12.42,25,12.4,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.44,12.44,25,12.44,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.46,12.46,25,12.44,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.48,12.48,25,12.48,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
++12.5,12.5,26,12.48,0.2,0.0,1.1960000000000028,1.1960000000000028,1.0,0.15399999999999722,True,obstacle
+diff --git a/robot_simulation/evidence/v2-validation/safety/moving_obstacle.json b/robot_simulation/evidence/v2-validation/safety/moving_obstacle.json
+new file mode 100644
+index 0000000..c065d80
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/safety/moving_obstacle.json
+@@ -0,0 +1,22 @@
++{
++  "mode": "offline_virtual_clock_mock_ros",
++  "commit": "75d9b5e4fb974478dde5cf19533f0607d7a3c7d7",
++  "platform": "Windows-11-10.0.26300-SP0",
++  "python": "3.12.14",
++  "median_tick_compute_ms": 0.75955,
++  "p95_tick_compute_ms": 6.2279,
++  "max_tick_compute_ms": 9.7713,
++  "pre_event_motion_m": 0.16000000000000236,
++  "event_to_stop_s": 0.17999999999999972,
++  "watchdog_overshoot_s": null,
++  "event_to_stop_m": 0.036000000000000476,
++  "guard_to_stationary_m": 0.0,
++  "minimum_footprint_clearance_m": 0.15399999999999722,
++  "stop_reason": "obstacle",
++  "samples": 126,
++  "sample_rate_hz": 50.0,
++  "scan_rate_hz": 10.0,
++  "median_tick_interval_ms": 19.999999999999574,
++  "max_tick_interval_ms": 20.00000000000135,
++  "ros_clock_seconds_per_wall_second": 1.0
++}
+diff --git a/robot_simulation/evidence/v2-validation/safety/watchdog.csv b/robot_simulation/evidence/v2-validation/safety/watchdog.csv
+new file mode 100644
+index 0000000..ccb93fe
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/safety/watchdog.csv
+@@ -0,0 +1,127 @@
++ros_s,wall_s,scan_id,last_cmd_s,requested_m_s,actual_m_s,before_x_m,x_m,y_m,clearance_m,obstacle_inserted,reason
++10.0,10.0,1,10.0,0.2,0.2,1.0,1.0,1.0,0.7333981132056603,False,driving
++10.02,10.02,1,10.0,0.2,0.2,1.0,1.004,1.0,0.730008510599771,False,driving
++10.04,10.04,1,10.04,0.2,0.2,1.004,1.008,1.0,0.7266237238080188,False,driving
++10.06,10.06,1,10.04,0.2,0.2,1.008,1.0120000000000002,1.0,0.7232438052299085,False,driving
++10.08,10.08,1,10.08,0.2,0.2,1.0120000000000002,1.0160000000000002,1.0,0.7198688079508848,False,driving
++10.1,10.1,2,10.08,0.2,0.2,1.0160000000000002,1.0200000000000002,1.0,0.7164987857520373,False,driving
++10.12,10.12,2,10.12,0.2,0.2,1.0200000000000002,1.0240000000000002,1.0,0.7131337931199353,False,driving
++10.14,10.14,2,10.12,0.2,0.2,1.0240000000000002,1.0280000000000005,1.0,0.709773885256588,False,driving
++10.16,10.16,2,10.16,0.2,0.2,1.0280000000000005,1.0320000000000005,1.0,0.706419118089534,False,driving
++10.18,10.18,2,10.16,0.2,0.2,1.0320000000000005,1.0360000000000005,1.0,0.7030695482820567,False,driving
++10.2,10.2,3,10.2,0.2,0.2,1.0360000000000005,1.0400000000000005,1.0,0.6997252332435322,False,driving
++10.22,10.22,3,10.2,0.2,0.2,1.0400000000000005,1.0440000000000007,1.0,0.6963862311399036,False,driving
++10.24,10.24,3,10.24,0.2,0.2,1.0440000000000007,1.0480000000000007,1.0,0.6930526009042877,False,driving
++10.26,10.26,3,10.24,0.2,0.2,1.0480000000000007,1.0520000000000007,1.0,0.6897244022477098,False,driving
++10.28,10.28,3,10.28,0.2,0.2,1.0520000000000007,1.0560000000000007,1.0,0.6864016956699707,False,driving
++10.3,10.3,4,10.28,0.2,0.2,1.0560000000000007,1.060000000000001,1.0,0.6830845424706433,False,driving
++10.32,10.32,4,10.32,0.2,0.2,1.060000000000001,1.064000000000001,1.0,0.679773004760202,False,driving
++10.34,10.34,4,10.32,0.2,0.2,1.064000000000001,1.068000000000001,1.0,0.6764671454712794,False,driving
++10.36,10.36,4,10.36,0.2,0.2,1.068000000000001,1.072000000000001,1.0,0.6731670283700578,False,driving
++10.38,10.38,4,10.36,0.2,0.2,1.072000000000001,1.0760000000000012,1.0,0.6698727180677886,False,driving
++10.4,10.4,5,10.4,0.2,0.2,1.0760000000000012,1.0800000000000012,1.0,0.666584280032444,False,driving
++10.42,10.42,5,10.4,0.2,0.2,1.0800000000000012,1.0840000000000012,1.0,0.6633017806004967,False,driving
++10.44,10.44,5,10.44,0.2,0.2,1.0840000000000012,1.0880000000000012,1.0,0.6600252869888312,False,driving
++10.46,10.46,5,10.44,0.2,0.2,1.0880000000000012,1.0920000000000014,1.0,0.6567548673067823,False,driving
++10.48,10.48,5,10.48,0.2,0.2,1.0920000000000014,1.0960000000000014,1.0,0.6534905905683036,False,driving
++10.5,10.5,6,10.48,0.2,0.2,1.0960000000000014,1.1000000000000014,1.0,0.6502325267042615,False,driving
++10.52,10.52,6,10.52,0.2,0.2,1.1000000000000014,1.1040000000000014,1.0,0.6469807465748562,False,driving
++10.54,10.54,6,10.52,0.2,0.2,1.1040000000000014,1.1080000000000014,1.0,0.643735321982169,False,driving
++10.56,10.56,6,10.56,0.2,0.2,1.1080000000000014,1.1120000000000017,1.0,0.6404963256828319,False,driving
++10.58,10.58,6,10.56,0.2,0.2,1.1120000000000017,1.1160000000000017,1.0,0.6372638314008202,False,driving
++10.6,10.6,7,10.6,0.2,0.2,1.1160000000000017,1.1200000000000017,1.0,0.6340379138403662,False,driving
++10.62,10.62,7,10.6,0.2,0.2,1.1200000000000017,1.1240000000000017,1.0,0.6308186486989912,False,driving
++10.64,10.64,7,10.64,0.2,0.2,1.1240000000000017,1.128000000000002,1.0,0.6276061126806545,False,driving
++10.66,10.66,7,10.64,0.2,0.2,1.128000000000002,1.132000000000002,1.0,0.6244003835090186,False,driving
++10.68,10.68,7,10.68,0.2,0.2,1.132000000000002,1.136000000000002,1.0,0.621201539940824,False,driving
++10.7,10.7,8,10.68,0.2,0.2,1.136000000000002,1.140000000000002,1.0,0.6180096617793764,False,driving
++10.72,10.72,8,10.72,0.2,0.2,1.140000000000002,1.1440000000000021,1.0,0.6148248298881388,False,driving
++10.74,10.74,8,10.72,0.2,0.2,1.1440000000000021,1.1480000000000021,1.0,0.6116471262044291,False,driving
++10.76,10.76,8,10.76,0.2,0.2,1.1480000000000021,1.1520000000000021,1.0,0.6084766337532166,False,driving
++10.78,10.78,8,10.76,0.2,0.2,1.1520000000000021,1.1560000000000021,1.0,0.6053134366610163,False,driving
++10.8,10.8,9,10.8,0.2,0.2,1.1560000000000021,1.1600000000000024,1.0,0.6021576201698762,False,driving
++10.82,10.82,9,10.8,0.2,0.2,1.1600000000000024,1.1640000000000024,1.0,0.5990092706514536,False,driving
++10.84,10.84,9,10.84,0.2,0.2,1.1640000000000024,1.1680000000000024,1.0,0.5958684756211753,False,driving
++10.86,10.86,9,10.84,0.2,0.2,1.1680000000000024,1.1720000000000024,1.0,0.5927353237524787,False,driving
++10.88,10.88,9,10.88,0.2,0.2,1.1720000000000024,1.1760000000000026,1.0,0.5896099048911266,False,driving
++10.9,10.9,10,10.88,0.2,0.2,1.1760000000000026,1.1800000000000026,1.0,0.5864923100695929,False,driving
++10.92,10.92,10,10.92,0.2,0.2,1.1800000000000026,1.1840000000000026,1.0,0.5833826315215104,False,driving
++10.94,10.94,10,10.92,0.2,0.2,1.1840000000000026,1.1880000000000026,1.0,0.5802809626961772,False,driving
++10.96,10.96,10,10.96,0.2,0.2,1.1880000000000026,1.1920000000000028,1.0,0.5771873982731154,False,driving
++10.98,10.98,10,10.96,0.2,0.2,1.1920000000000028,1.1960000000000028,1.0,0.5741020341766729,False,driving
++11.0,11.0,11,11.0,0.2,0.2,1.1960000000000028,1.2000000000000028,1.0,0.5710249675906631,False,driving
++11.02,11.02,11,11.0,0.2,0.2,1.2000000000000028,1.2040000000000028,1.0,0.5679562969730346,False,driving
++11.04,11.04,11,11.04,0.2,0.2,1.2040000000000028,1.2080000000000028,1.0,0.5648961220705627,False,driving
++11.06,11.06,11,11.04,0.2,0.2,1.2080000000000028,1.212000000000003,1.0,0.5618445439335542,False,driving
++11.08,11.08,11,11.08,0.2,0.2,1.212000000000003,1.216000000000003,1.0,0.5588016649305568,False,driving
++11.1,11.1,12,11.08,0.2,0.2,1.216000000000003,1.220000000000003,1.0,0.5557675887630634,False,driving
++11.12,11.120000000000001,12,11.120000000000001,0.2,0.2,1.220000000000003,1.224000000000003,1.0,0.5527424204802014,False,driving
++11.14,11.14,12,11.120000000000001,0.2,0.2,1.224000000000003,1.2280000000000033,1.0,0.549726266493397,False,driving
++11.16,11.16,12,11.16,0.2,0.2,1.2280000000000033,1.2320000000000033,1.0,0.5467192345910048,False,driving
++11.18,11.18,12,11.16,0.2,0.2,1.2320000000000033,1.2360000000000033,1.0,0.543721433952887,False,driving
++11.2,11.2,13,11.2,0.2,0.2,1.2360000000000033,1.2400000000000033,1.0,0.5407329751649358,False,driving
++11.22,11.22,13,11.2,0.2,0.2,1.2400000000000033,1.2440000000000035,1.0,0.5377539702335227,False,driving
++11.24,11.24,13,11.2,0.2,0.2,1.2440000000000035,1.2480000000000036,1.0,0.5347845325998627,False,driving
++11.26,11.26,13,11.2,0.2,0.2,1.2480000000000036,1.2520000000000036,1.0,0.5318247771542792,False,driving
++11.28,11.28,13,11.2,0.2,0.2,1.2520000000000036,1.2560000000000036,1.0,0.528874820250356,False,driving
++11.3,11.3,14,11.2,0.2,0.2,1.2560000000000036,1.2600000000000038,1.0,0.5259347797189611,False,driving
++11.32,11.32,14,11.2,0.2,0.2,1.2600000000000038,1.2640000000000038,1.0,0.5230047748821257,False,driving
++11.34,11.34,14,11.2,0.2,0.2,1.2640000000000038,1.2680000000000038,1.0,0.5200849265667631,False,driving
++11.36,11.36,14,11.2,0.2,0.2,1.2680000000000038,1.2720000000000038,1.0,0.5171753571182097,False,driving
++11.38,11.38,14,11.2,0.2,0.2,1.2720000000000038,1.276000000000004,1.0,0.5142761904135712,False,driving
++11.4,11.4,15,11.2,0.2,0.2,1.276000000000004,1.280000000000004,1.0,0.5113875518748544,False,driving
++11.42,11.42,15,11.2,0.2,0.2,1.280000000000004,1.284000000000004,1.0,0.5085095684818649,False,driving
++11.44,11.44,15,11.2,0.2,0.2,1.284000000000004,1.288000000000004,1.0,0.5056423687848531,False,driving
++11.46,11.46,15,11.2,0.2,0.2,1.288000000000004,1.2920000000000043,1.0,0.5027860829168843,False,driving
++11.48,11.48,15,11.2,0.2,0.2,1.2920000000000043,1.2960000000000043,1.0,0.4999408426059143,False,driving
++11.5,11.5,16,11.2,0.2,0.2,1.2960000000000043,1.3000000000000043,1.0,0.4971067811865444,False,driving
++11.52,11.52,16,11.2,0.2,0.2,1.3000000000000043,1.3040000000000043,1.0,0.4942840336114369,False,driving
++11.54,11.54,16,11.2,0.2,0.2,1.3040000000000043,1.3080000000000043,1.0,0.4914727364623629,False,driving
++11.56,11.56,16,11.2,0.2,0.2,1.3080000000000043,1.3120000000000045,1.0,0.4886730279608592,False,driving
++11.58,11.58,16,11.2,0.2,0.2,1.3120000000000045,1.3160000000000045,1.0,0.48588504797846854,False,driving
++11.6,11.6,17,11.2,0.2,0.2,1.3160000000000045,1.3200000000000045,1.0,0.4831089380465351,False,driving
++11.62,11.620000000000001,17,11.2,0.2,0.2,1.3200000000000045,1.3240000000000045,1.0,0.4803448413655277,False,driving
++11.64,11.64,17,11.2,0.2,0.2,1.3240000000000045,1.3280000000000047,1.0,0.4775929028138637,False,driving
++11.66,11.66,17,11.2,0.2,0.2,1.3280000000000047,1.3320000000000047,1.0,0.4748532689562016,False,driving
++11.68,11.68,17,11.2,0.2,0.2,1.3320000000000047,1.3360000000000047,1.0,0.4721260880511722,False,driving
++11.7,11.7,18,11.2,0.2,0.2,1.3360000000000047,1.3400000000000047,1.0,0.4694115100585179,False,driving
++11.72,11.72,18,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.74,11.74,18,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.76,11.76,18,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.78,11.78,18,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.8,11.8,19,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.82,11.82,19,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.84,11.84,19,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.86,11.86,19,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.88,11.88,19,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.9,11.9,20,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.92,11.92,20,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.94,11.94,20,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.96,11.96,20,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++11.98,11.98,20,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.0,12.0,21,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.02,12.02,21,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.04,12.04,21,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.06,12.06,21,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.08,12.08,21,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.1,12.1,22,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.12,12.120000000000001,22,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.14,12.14,22,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.16,12.16,22,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.18,12.18,22,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.2,12.2,23,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.22,12.22,23,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.24,12.24,23,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.26,12.26,23,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.28,12.280000000000001,23,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.3,12.3,24,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.32,12.32,24,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.34,12.34,24,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.36,12.36,24,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.38,12.379999999999999,24,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.4,12.4,25,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.42,12.42,25,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.44,12.44,25,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.46,12.46,25,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.48,12.48,25,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
++12.5,12.5,26,11.2,0.2,0.0,1.3400000000000047,1.3400000000000047,1.0,0.4694115100585179,False,command_timeout
+diff --git a/robot_simulation/evidence/v2-validation/safety/watchdog.json b/robot_simulation/evidence/v2-validation/safety/watchdog.json
+new file mode 100644
+index 0000000..9ab51b8
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/safety/watchdog.json
+@@ -0,0 +1,22 @@
++{
++  "mode": "offline_virtual_clock_mock_ros",
++  "commit": "75d9b5e4fb974478dde5cf19533f0607d7a3c7d7",
++  "platform": "Windows-11-10.0.26300-SP0",
++  "python": "3.12.14",
++  "median_tick_compute_ms": 0.8987,
++  "p95_tick_compute_ms": 7.3563,
++  "max_tick_compute_ms": 10.4419,
++  "pre_event_motion_m": 0.23600000000000332,
++  "event_to_stop_s": 0.5200000000000014,
++  "watchdog_overshoot_s": 0.02000000000000135,
++  "event_to_stop_m": 0.10400000000000142,
++  "guard_to_stationary_m": 0.0,
++  "minimum_footprint_clearance_m": 0.4694115100585179,
++  "stop_reason": "command_timeout",
++  "samples": 126,
++  "sample_rate_hz": 50.0,
++  "scan_rate_hz": 10.0,
++  "median_tick_interval_ms": 19.999999999999574,
++  "max_tick_interval_ms": 20.00000000000135,
++  "ros_clock_seconds_per_wall_second": 1.0
++}
+diff --git a/robot_simulation/evidence/v2-validation/v2/coverage_navigation.csv b/robot_simulation/evidence/v2-validation/v2/coverage_navigation.csv
+new file mode 100644
+index 0000000..2b7680d
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/v2/coverage_navigation.csv
+@@ -0,0 +1,9 @@
++waypoint,goal_x,goal_y,actual_x,actual_y,position_error_m,time_s,status,reason
++1,1.0,1.6,1.011,1.525,0.075,5.5,SUCCESS,
++2,1.0,2.8,1.0,2.725,0.075,8.0,SUCCESS,
++3,1.0,4.25,1.0,4.171,0.079,9.5,SUCCESS,
++4,2.5,4.25,2.422,4.249,0.078,11.1,SUCCESS,
++5,4.6,4.25,4.523,4.25,0.077,13.6,SUCCESS,
++6,4.6,0.4,4.599,0.476,0.076,25.9,SUCCESS,
++7,1.0,0.4,1.078,0.401,0.078,24.3,SUCCESS,
++8,1.0,1.0,0.998,0.923,0.077,5.4,SUCCESS,
+diff --git a/robot_simulation/evidence/v2-validation/v2/execute_astar.csv b/robot_simulation/evidence/v2-validation/v2/execute_astar.csv
+new file mode 100644
+index 0000000..3ecef00
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/v2/execute_astar.csv
+@@ -0,0 +1,4 @@
++waypoint,goal_x,goal_y,actual_x,actual_y,position_error_m,time_s,status,reason
++1,3.072,0.41100000000000003,3.045,0.419,0.028,21.7,SUCCESS,
++2,4.522,0.461,4.497,0.46,0.025,15.1,SUCCESS,
++3,4.5,2.9,4.5,2.874,0.026,26.4,SUCCESS,
+diff --git a/robot_simulation/evidence/v2-validation/v2/waypoint_navigation_v2.csv b/robot_simulation/evidence/v2-validation/v2/waypoint_navigation_v2.csv
+new file mode 100644
+index 0000000..86e0bfb
+--- /dev/null
++++ b/robot_simulation/evidence/v2-validation/v2/waypoint_navigation_v2.csv
+@@ -0,0 +1,5 @@
++waypoint,goal_x,goal_y,actual_x,actual_y,position_error_m,time_s,status,reason
++1,1.0,1.6,1.011,1.525,0.075,5.5,SUCCESS,
++2,1.0,2.8,1.0,2.725,0.075,8.0,SUCCESS,
++3,1.0,4.25,1.0,4.171,0.079,9.5,SUCCESS,
++4,2.5,4.25,2.422,4.249,0.078,11.1,SUCCESS,
+-- 
+2.56.0.windows.4
+
